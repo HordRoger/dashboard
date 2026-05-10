@@ -53,6 +53,9 @@ app.stdout.log
 *.sqlite
 *.sqlite3
 
+# Runtime state files
+portfolio_state.json
+
 # OS/editor
 .DS_Store
 Thumbs.db
