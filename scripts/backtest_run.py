@@ -1,0 +1,57 @@
+from __future__ import annotations
+
+import argparse
+import asyncio
+from pathlib import Path
+import sys
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from bot.core.backtester import Backtester
+from bot.exchanges.paper_exchange import PaperExchange
+from bot.strategies.ma_crossover import MACrossoverStrategy
+
+
+async def fetch_candles(symbol: str, timeframe: str, limit: int) -> list[dict]:
+    exchange = PaperExchange(default_symbol=symbol)
+    try:
+        return await exchange.fetch_ohlcv(symbol, timeframe, limit=limit)
+    finally:
+        await exchange.close()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Run an offline backtest on Binance OHLCV candles")
+    parser.add_argument("--symbol", default="BTC/USDT", help="Market symbol, for example BTC/USDT")
+    parser.add_argument("--timeframe", default="1h", help="OHLCV timeframe, for example 1h")
+    parser.add_argument("--limit", type=int, default=500, help="Number of candles to fetch")
+    parser.add_argument("--initial-balance", type=float, default=10000.0, help="Initial USDT balance")
+    parser.add_argument("--order-fraction", type=float, default=0.10, help="Fraction of cash used on each buy")
+    parser.add_argument("--strategy", choices=["ma", "llm"], default="ma", help="Strategy to run")
+    parser.add_argument("--fast", type=int, default=9, help="Fast EMA period for MA crossover")
+    parser.add_argument("--slow", type=int, default=21, help="Slow EMA period for MA crossover")
+    parser.add_argument("--llm-model", default="qwen35-9b-q4-32k", help="Ollama model for LLM signal strategy")
+    args = parser.parse_args()
+
+    candles = asyncio.run(fetch_candles(args.symbol, args.timeframe, args.limit))
+    if args.strategy == "ma":
+        strategy = MACrossoverStrategy(fast_period=args.fast, slow_period=args.slow)
+    else:
+        from bot.strategies.llm_signal import LLMSignalStrategy
+
+        print("LLM backtest: ogni candle richiede 1 chiamata Ollama. Usa --limit basso.")
+        strategy = LLMSignalStrategy(model=args.llm_model)
+
+    backtester = Backtester(
+        strategy=strategy,
+        initial_balance_usdt=args.initial_balance,
+        order_fraction=args.order_fraction,
+    )
+    result = backtester.run(candles)
+    print(result.summary())
+
+
+if __name__ == "__main__":
+    main()

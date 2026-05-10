@@ -1,0 +1,98 @@
+from __future__ import annotations
+
+import argparse
+import asyncio
+from pathlib import Path
+import sys
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from bot.core.backtester import Backtester
+from bot.exchanges.paper_exchange import PaperExchange
+from bot.strategies.ma_crossover import MACrossoverStrategy
+
+
+FAST_PERIODS = [5, 7, 9, 12, 15, 20]
+SLOW_PERIODS = [20, 25, 30, 40, 50, 60]
+INITIAL_BALANCE_USDT = 10000.0
+TOP_RESULTS = 10
+
+
+async def fetch_candles(symbol: str, timeframe: str, limit: int) -> list[dict]:
+    exchange = PaperExchange(default_symbol=symbol)
+    try:
+        return await exchange.fetch_ohlcv(symbol, timeframe, limit=limit)
+    finally:
+        await exchange.close()
+
+
+def run_grid_search(candles: list[dict]) -> list[dict[str, float | int]]:
+    results: list[dict[str, float | int]] = []
+
+    for fast_period in FAST_PERIODS:
+        for slow_period in SLOW_PERIODS:
+            if fast_period >= slow_period:
+                continue
+
+            strategy = MACrossoverStrategy(fast_period=fast_period, slow_period=slow_period)
+            result = Backtester(strategy, initial_balance_usdt=INITIAL_BALANCE_USDT).run(candles)
+            results.append(
+                {
+                    "fast": fast_period,
+                    "slow": slow_period,
+                    "total_return_pct": result.total_return_pct,
+                    "sharpe_ratio": result.sharpe_ratio,
+                    "max_drawdown_pct": result.max_drawdown_pct,
+                    "num_trades": result.num_trades,
+                }
+            )
+
+    return sorted(results, key=lambda row: float(row["sharpe_ratio"]), reverse=True)
+
+
+def format_results_table(results: list[dict[str, float | int]], limit: int = TOP_RESULTS) -> str:
+    lines = [
+        "Rank  Fast  Slow  Return%  Sharpe  Drawdown%  Trades",
+        "----  ----  ----  -------  ------  ---------  ------",
+    ]
+
+    for rank, row in enumerate(results[:limit], start=1):
+        lines.append(
+            f"{rank:>4}  "
+            f"{int(row['fast']):>4}  "
+            f"{int(row['slow']):>4}  "
+            f"{float(row['total_return_pct']):>+7.2f}  "
+            f"{float(row['sharpe_ratio']):>6.2f}  "
+            f"{float(row['max_drawdown_pct']):>9.2f}  "
+            f"{int(row['num_trades']):>6}"
+        )
+
+    return "\n".join(lines)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Optimize MA crossover periods with a grid search")
+    parser.add_argument("--symbol", default="BTC/USDT", help="Market symbol, for example BTC/USDT")
+    parser.add_argument("--timeframe", default="1h", help="OHLCV timeframe, for example 1h")
+    parser.add_argument("--limit", type=int, default=500, help="Number of candles to fetch")
+    args = parser.parse_args()
+
+    try:
+        candles = asyncio.run(fetch_candles(args.symbol, args.timeframe, args.limit))
+    except RuntimeError as exc:
+        raise SystemExit(f"Error: {exc}") from exc
+
+    results = run_grid_search(candles)
+
+    print(
+        f"Grid search: {len(results)} combinazioni testate su "
+        f"{len(candles)} candles {args.symbol} {args.timeframe}"
+    )
+    print()
+    print(format_results_table(results))
+
+
+if __name__ == "__main__":
+    main()

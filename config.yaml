@@ -1,0 +1,47 @@
+mode: paper  # paper | live
+order_fraction: 0.10
+exchange:
+  name: binance
+  symbol: BTC/USDT
+  timeframe: 1h
+  api_key: ""
+  api_secret: ""
+paper_trading:
+  initial_balance_usdt: 10000.0
+live_trading:
+  testnet: true
+  max_position_pct: 0.02
+  max_daily_loss_pct: 0.01
+  max_drawdown_pct: 0.05
+strategy:
+  name: ma_crossover
+  params:
+    fast_period: 12
+    slow_period: 20
+
+# telegram:
+#   enabled: false
+#   token: ""
+#   chat_id: ""
+
+# LLM signal (sperimentale - usare come filtro su MA in futuro)
+# strategy:
+#   name: llm_signal
+#   params:
+#     model: qwen2.5:7b-instruct-q8_0
+#     ollama_url: http://127.0.0.1:11434
+#     lookback: 20
+#     temperature: 0.1
+
+# Ensemble strategy example (combines multiple sub-strategies by majority vote)
+# strategy:
+#   name: ensemble
+#   params:
+#     min_agreement: 0.6
+#     strategies:
+#       - name: ma_crossover
+#         params:
+#           fast_period: 9
+#           slow_period: 21
+#       - name: mean_reversion
+#         params: {}

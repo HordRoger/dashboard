@@ -1,0 +1,64 @@
+# Environment variables
+.env
+.env.local
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.pytest_cache_local/
+.pytest_tmp/
+
+# Database files
+trades.db
+/data/
+*.sqlite
+*.sqlite3
+
+# --- Claude/WORKSPACCIO migration safety ---
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python virtual environments
+.venv/
+venv/
+ENV/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.mypy_cache/
+.pytest_cache/
+.pytest_cache*/
+.ruff_cache/
+.pytype/
+.coverage
+htmlcov/
+
+# Test temp/cache folders observed in this repo
+.pytest_tmp/
+.pytest_tmp*/
+pytest_tmp*/
+pytest_cache*/
+
+# Runtime logs and local databases
+*.log
+app.stderr.log
+app.stdout.log
+*.db
+*.sqlite
+*.sqlite3
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Claude local runtime noise
+.claude/settings.local.json
+CLAUDE.local.md
