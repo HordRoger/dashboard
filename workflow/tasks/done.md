@@ -132,3 +132,48 @@ Required Follow-up Task (to be claimed in a future cycle):
   - After both source fixes pass mypy bot/, remove the `[mypy-bot.core.backtester]` and `[mypy-bot.strategies.llm_signal]` `disable_error_code` sections from mypy.ini.
   - Verify: ruff 0 errors, mypy 0 errors, pytest 94/94 still PASS, scripts/validate.py exit 0.
 Commit decision: DEFERRED — orchestrator instructed to not auto-commit on this REVIEW_PASSED. Awaiting operator command to commit and reset gates.
+
+## TASK-004 — CODEX_DONE — 2026-05-13
+
+State: CODEX_DONE
+Source Feature: T004 (ACTIVE-TASKS.md) — Type-narrow pandas-stubs surfaced sites (TASK-003 follow-up)
+Owner: codex (general-purpose agent)
+Files Changed: 3 modified
+  - bot/core/backtester.py (added `cast` to typing import; `cast(int, index)` at iloc slice)
+  - bot/strategies/llm_signal.py (explicit None-guard with float("nan") fallback before pd.to_numeric)
+  - mypy.ini (removed `[mypy-bot.core.backtester]` and `[mypy-bot.strategies.llm_signal]` sections plus their comment block)
+Commands Run:
+  - .venv/Scripts/python.exe -m ruff check . (baseline + post-fix: 0 errors)
+  - .venv/Scripts/python.exe -m mypy bot/ (baseline 0 with suppressions; post-fix 0 WITHOUT suppressions)
+  - .venv/Scripts/python.exe -m pytest (94 passed in 1.82s)
+  - .venv/Scripts/python.exe scripts/validate.py (exit 0)
+  - git status --short (only allow-list paths + workflow state)
+Test Results (BEFORE -> AFTER):
+  GATE: pytest — 94/94 PASS -> 94/94 PASS
+  GATE: ruff — 0 errors -> 0 errors
+  GATE: mypy — 0 errors with suppressions -> 0 errors WITHOUT suppressions
+  GATE: validate.py — final exit 0
+Compliance: only the three allow-list files modified; tests/, workflow/, .github/, Dockerfile, .dockerignore, feature.md, requirements*.txt, config.yaml, .env* untouched; no behavior change; no `# type: ignore` added; no new `disable_error_code` added; no commit; no push.
+Risks flagged for reviewer attention:
+  - cast(int, index) in backtester is a runtime no-op and depends on the invariant that candles_to_dataframe produces a default RangeIndex. If that contract changes, the slice would still raise at runtime, but mypy would no longer flag the type issue.
+  - None-guard in llm_signal uses explicit `is not None` (not `or`) to preserve numeric 0 values. All four input paths verified behavior-preserving.
+Gate: LOCKED_BY_REVIEW
+Full report: workflow/tasks/codex/codex-output.md
+
+## TASK-004 — REVIEW_PASSED — 2026-05-13
+
+Decision: PASS
+Reviewer: feature-dev:code-reviewer
+Checklist: 22/22 items passed
+Files Reviewed: bot/core/backtester.py (111 lines), bot/strategies/llm_signal.py (282 lines), mypy.ini (12 lines)
+Scope Control: 5/5 PASS — Codex modified only the three allow-list files; tests/, requirements*.txt, pytest.ini, ruff.toml, config.yaml, .env*, .gitignore, feature.md, CLAUDE.md, .github/, Dockerfile, .dockerignore, docs/, workflow/ (other than orchestrator state-sync) all untouched.
+Functional Correctness: 7/7 PASS — validate.py exit 0; pytest 94/94 PASS; ruff 0 errors; mypy bot/ 0 errors WITHOUT the two `disable_error_code` sections (confirmed by reading mypy.ini); backtester uses `from typing import Any, cast` (single import line) and `cast(int, index) + 1` at the iloc slice; llm_signal uses explicit `is not None` guard with `float("nan")` fallback (not `or` short-circuit); mypy.ini contains only the 4 remaining sections (no comment block, no removed sections).
+Architecture / Behavior Preservation: 4/4 PASS — no runtime behavior change (pytest 94/94); `typing.cast` is a runtime no-op and the cast invariant is grounded by `candles_to_dataframe` calling `reset_index(drop=True)` (a project-internal postcondition, not a speculative assumption); None-guard preserves all four input paths (missing key, None value, 0 value, valid number); no new runtime dependency; no public API surface change.
+Security: 3/3 PASS — no secrets/tokens/keys; no live-trading enablement; no exchange/risk/strategy logic changed.
+TASK-004 Special Scrutiny: 3/3 PASS — no `# type: ignore` added (the single pre-existing `# type: ignore[arg-type]` at llm_signal.py:159 is pandas_ta-related, scoped, documented, and was already present before TASK-004); no new `disable_error_code` added; runner-flagged risks reviewed and judged reasonable (cast invariant stronger than runner described; `is not None` chosen correctly over `or`).
+Reviewer Notes:
+  - The `cast(int, index)` invariant is stronger than the runner's own risk description suggests: `candles_to_dataframe` at bot/core/data_feed.py:22 explicitly calls `reset_index(drop=True)`, guaranteeing a default RangeIndex. The cast is grounded in an enforced postcondition, not an implicit assumption.
+  - Pre-existing `# type: ignore[arg-type]` at llm_signal.py:159 (ta.bbands, pandas_ta stub) was already accepted by TASK-003 review; not in TASK-004 scope.
+  - TASK-004 has NO follow-up items. The TASK-003 required follow-up is now fully resolved.
+No Follow-up Tasks: TASK-003 mypy.ini debt is fully closed.
+Commit decision: DEFERRED — operator did not explicitly request commit for T004 cycle. Awaiting operator command to commit cycle.

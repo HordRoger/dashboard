@@ -1,4 +1,4 @@
-﻿# Active Tasks
+# Active Tasks
 
 ## SECTION_SEMANTICS
 
@@ -26,25 +26,6 @@ Next action: Write docs/deploy.md covering VPS setup, Docker Compose config, env
              injection, and live mode opt-in procedure.
 Blocker: none
 
-### T004 - Type-narrow pandas-stubs surfaced sites
-
-Memory Status: next-candidate
-Owner: user
-Source: TASK-003 REVIEW_PASSED follow-up (mypy.ini temporary suppressions)
-Scope: Properly type-narrow the two source sites that pandas-stubs surfaced as new mypy
-      errors after TASK-003 (they were outside the TASK-003 allow-list and resolved with
-      temporary per-module disable_error_code suppressions in mypy.ini):
-      - bot/core/backtester.py:37 -- `index + 1` where `index` is `Hashable` per pandas-stubs
-        iterrows typing. Narrow with explicit cast or refactor to a typed integer index.
-      - bot/strategies/llm_signal.py:240-241 -- `pd.to_numeric` on `Any | None`. Add explicit
-        not-None guard or cast.
-      After both source fixes pass mypy bot/, remove the two `[mypy-bot.core.backtester]`
-      and `[mypy-bot.strategies.llm_signal]` `disable_error_code` sections from mypy.ini.
-Acceptance: ruff 0 errors, mypy bot/ 0 errors, pytest 94/94 PASS, scripts/validate.py
-            exit 0.
-Next action: Claim as a new pending TASK-NNN cycle when the operator selects it.
-Blocker: none
-
 ## BLOCKED
 
 No blocked task registered.
@@ -54,6 +35,23 @@ No blocked task registered.
 No additional pending tasks.
 
 ## DONE
+
+### T004 - Type-narrow pandas-stubs surfaced sites
+
+Status: done
+Owner: codex (executor); claude-code (orchestrator)
+Source: TASK-003 REVIEW_PASSED follow-up (mypy.ini temporary suppressions)
+Pending Queue ID: TASK-004
+Scope: Type-narrowed bot/core/backtester.py:37 via `cast(int, index)` (added `cast` to the
+      typing import); added explicit `None`-guard with `float("nan")` fallback in
+      bot/strategies/llm_signal.py:240-241; removed `[mypy-bot.core.backtester]` and
+      `[mypy-bot.strategies.llm_signal]` `disable_error_code` sections plus their comment
+      block from mypy.ini. Conformance-only; no behavior change; no `# type: ignore`.
+Review: REVIEW_PASSED -- 22/22 checklist items -- by feature-dev:code-reviewer at 2026-05-13.
+       No follow-up defects. Cast invariant grounded in `candles_to_dataframe` postcondition
+       `reset_index(drop=True)`. TASK-003 follow-up fully resolved.
+Completed: 2026-05-13
+Next action: None. /start-work cycle completed at commit-ready (no commit requested).
 
 ### TASK-003 - Clear pre-existing ruff/mypy debt
 
@@ -68,7 +66,7 @@ Scope: Cleared 26 ruff + 17 mypy errors via conformance-only changes. Modified
       +types-PyYAML), and created mypy.ini with targeted ignore_missing_imports for
       ccxt / ccxt.async_support / pandas_ta plus two per-module disable_error_code
       sections for newly-surfaced out-of-scope errors.
-Review: REVIEW_PASSED — 25/25 checklist items — by feature-dev:code-reviewer at 2026-05-12.
+Review: REVIEW_PASSED -- 25/25 checklist items -- by feature-dev:code-reviewer at 2026-05-12.
        mypy.ini decision judged ACCEPTABLE on all 5 sub-tests (narrowness, minimality,
        no hidden TASK-003 errors, allow-list constraint forced this, follow-up concrete).
 Completed: 2026-05-12
@@ -84,7 +82,7 @@ Pending Queue ID: TASK-002
 Scope: GitHub Actions workflow with parallel test/lint/type-check jobs feeding a
       docker-build job (push: false). Created .github/workflows/ci.yml, Dockerfile,
       .dockerignore. No registry push, no deploy, no live-trading enablement.
-Review: REVIEW_PASSED — 21/21 checklist items — by feature-dev:code-reviewer at 2026-05-12.
+Review: REVIEW_PASSED -- 21/21 checklist items -- by feature-dev:code-reviewer at 2026-05-12.
 Completed: 2026-05-12
 Next action: None. Follow-ups (separate tasks): fix pre-existing 26 ruff + 17 mypy errors
             before declaring CI green; T002 deployment runbook (docs/deploy.md); future
@@ -115,12 +113,22 @@ Next action: None.
 ### T000 - Task title
 
 Status: active | blocked | done
-Memory Status: next-candidate  (NEXT section only -- not an execution status)
+Memory Status: next-candidate
 Owner: claude | user | codex | other
 Source: feature.md | user | decision | bug
 Scope: short description
 Next action: exact next action
 Blocker: blocker if any
+
+Field notes:
+- `Status` is the execution lifecycle marker. Allowed values: `active` (used in NOW),
+  `blocked` (used in BLOCKED), `done` (used in DONE). Do NOT use `Status: pending` here --
+  the authoritative pending execution queue lives in `workflow/tasks/pending.md` and uses
+  its own state machine (PENDING, CLAIMED, CODEX_RUNNING, CODEX_DONE, REVIEW_RUNNING,
+  COMPLETED, NEEDS_CORRECTION, REVIEW_FAILED, CODEX_FAILED, SKIPPED, BLOCKED).
+- `Memory Status` is a memory-level label used EXCLUSIVELY for entries in the NEXT
+  section. The only allowed value is `next-candidate`. Do NOT add `Memory Status` to
+  entries in NOW, BLOCKED, or DONE -- those use `Status` instead.
 
 ## LINKS
 

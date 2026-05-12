@@ -220,3 +220,72 @@ Config (new file):
 - Codex Runner completed at 2026-05-12. 9 files modified + 1 created (mypy.ini). Sanity checks: pytest 94/94, ruff 0, mypy 0, validate.py exit 0. Transitioned to CODEX_DONE. Gate set to LOCKED_BY_REVIEW. Reviewer must judge the config-layer mypy.ini `disable_error_code` suppression of 3 newly-surfaced errors in out-of-scope files.
 - Review phase started at 2026-05-12 (feature-dev:code-reviewer). State REVIEW_RUNNING.
 - Reviewer returned REVIEW_PASSED with 25/25 checklist items at 2026-05-12. mypy.ini decision explicitly judged ACCEPTABLE on all 5 sub-tests (narrowness, minimality, no hidden TASK-003 errors, allow-list constraint forced this, follow-up is concrete). State COMPLETED. Gate set to REVIEW_PASSED. Commit deliberately deferred per orchestrator instruction. Follow-up: TASK-004 (or later) must properly type-narrow bot/core/backtester.py:37 and bot/strategies/llm_signal.py:240-241 and remove the two disable_error_code entries from mypy.ini.
+
+
+## TASK-ID: TASK-004
+
+State: COMPLETED
+Priority: MEDIUM
+Type: REFACTOR
+Owner: codex
+Source Feature: T004 (ACTIVE-TASKS.md NEXT) - TASK-003 follow-up: properly type-narrow pandas-stubs surfaced sites
+Source File: workflow/memory/ACTIVE-TASKS.md / workflow/tasks/done.md TASK-003 REVIEW_PASSED notes
+Started At: 2026-05-13
+Completed At: 2026-05-13
+
+### Objective
+
+Properly type-narrow the two source sites that pandas-stubs surfaced after TASK-003, then
+remove the two temporary per-module `disable_error_code` sections from `mypy.ini`. All
+fixes must be conformance-only -- no runtime behavior change. pytest must remain 94/94 PASS.
+
+### Acceptance Criteria
+
+- `python scripts/validate.py` exits 0.
+- pytest 94/94 PASS (no regressions).
+- `ruff check .` reports 0 errors.
+- `mypy bot/` reports 0 errors WITHOUT the two `disable_error_code` sections in mypy.ini.
+- `bot/core/backtester.py:37` is fixed properly (no `disable_error_code`, no `# type: ignore`).
+- `bot/strategies/llm_signal.py:240-241` is fixed properly (no `disable_error_code`,
+  no `# type: ignore`).
+- `mypy.ini` no longer contains `[mypy-bot.core.backtester]` or
+  `[mypy-bot.strategies.llm_signal]` sections (and the explanatory comment block above them
+  is also removed).
+- The remaining `mypy.ini` sections (`[mypy]`, `[mypy-ccxt]`, `[mypy-ccxt.async_support]`,
+  `[mypy-pandas_ta]`) are preserved unchanged.
+- No file outside the explicit allow-list is modified.
+
+### Constraints
+
+- No behavior change. No error-message change. No public API change.
+- Modify only: bot/core/backtester.py, bot/strategies/llm_signal.py, mypy.ini.
+- Do not modify tests/, feature.md, CLAUDE.md, pytest.ini, ruff.toml, requirements.txt,
+  requirements-dev.txt, config.yaml, .env*, .gitignore, .gitattributes, .github/,
+  Dockerfile, .dockerignore, anything under workflow/, docs/, or .claude/.
+- Do not use blanket `# type: ignore`. The whole point of T004 is to remove suppression.
+  A scoped `typing.cast(...)` is the canonical narrowing tool here.
+- Do not commit. Do not push.
+- Report every changed file. Report every command run.
+- Report before/after error counts for ruff and mypy.
+
+### Files Likely Involved
+
+- bot/core/backtester.py
+- bot/strategies/llm_signal.py
+- mypy.ini
+
+### Lifecycle Log
+
+- Generated from ACTIVE-TASKS.md T004 NEXT candidate at 2026-05-13 by Claude Code main
+  thread (orchestrator), via /start-work skill chained execution.
+- Architect + Codex Runner phases chained in one operator turn; pending state written
+  directly as CODEX_RUNNING (CLAIMED state was transient and never observed externally).
+- Codex Runner completed at 2026-05-13. 3 files modified (bot/core/backtester.py,
+  bot/strategies/llm_signal.py, mypy.ini). Sanity checks: pytest 94/94, ruff 0, mypy 0
+  WITHOUT suppressions, validate.py exit 0. Transitioned to CODEX_DONE. Gate set to
+  LOCKED_BY_REVIEW.
+- Review phase started at 2026-05-13 (feature-dev:code-reviewer). State REVIEW_RUNNING.
+- Reviewer returned REVIEW_PASSED with 22/22 checklist items at 2026-05-13. No follow-up
+  defects. T003's recommended follow-up fully resolved. State COMPLETED. Gate set to
+  REVIEW_PASSED, then to OPEN after finalize. Commit deferred per /start-work skill commit
+  policy (operator did not explicitly request commit for T004 cycle).

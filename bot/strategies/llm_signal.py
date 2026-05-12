@@ -237,8 +237,16 @@ class LLMSignalStrategy(Strategy):
             return 0.0
 
         last = df.iloc[-1]
-        open_price = pd.to_numeric(last.get("open"), errors="coerce")
-        close_price = pd.to_numeric(last.get("close"), errors="coerce")
+        raw_open = last.get("open")
+        raw_close = last.get("close")
+        open_price = pd.to_numeric(
+            raw_open if raw_open is not None else float("nan"),
+            errors="coerce",
+        )
+        close_price = pd.to_numeric(
+            raw_close if raw_close is not None else float("nan"),
+            errors="coerce",
+        )
         if pd.isna(open_price) or pd.isna(close_price) or float(open_price) == 0.0:
             return 0.0
 

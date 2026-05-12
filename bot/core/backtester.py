@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 from bot.core.backtest_result import (
     BacktestResult,
@@ -34,7 +34,7 @@ class Backtester:
         equity_curve: list[float] = []
 
         for index, candle in candle_frame.iterrows():
-            rolling_frame = candle_frame.iloc[: index + 1].copy()
+            rolling_frame = candle_frame.iloc[: cast(int, index) + 1].copy()
             signal = self.strategy.generate_signal(rolling_frame)
             price = float(candle["close"])
             if price <= 0:

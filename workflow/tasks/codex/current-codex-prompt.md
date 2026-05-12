@@ -2,190 +2,204 @@
 
 ## Task ID
 
-TASK-003
+TASK-004 (implements feature-level T004 from ACTIVE-TASKS.md)
 
 ## Objective
 
-Clear the pre-existing ruff (26) and mypy (17) errors so that `python scripts/validate.py`
-exits 0 and the new CI workflow (from TASK-002) can reach green on its first run.
+Properly type-narrow the two source sites that `pandas-stubs` surfaced after TASK-003, then
+remove the two temporary per-module `disable_error_code` sections from `mypy.ini`.
 
-All fixes must be **conformance-only** -- no runtime behavior changes. pytest must remain
-94/94 PASS. No string contents, function signatures, error messages, or logic flow may be
-changed.
+All fixes must be **conformance-only** -- no runtime behavior change, no error-message change,
+no public API change. pytest must remain 94/94 PASS.
 
 ## Acceptance Criteria
 
-- `python scripts/validate.py` exits 0 (all three gates green).
-- pytest: 94/94 PASS, no regressions.
-- `ruff check .`: 0 errors.
-- `mypy bot/`: 0 errors.
-- `bot/persistence/trade_logger.py`: the dead duplicate `log_order` definition at the top
-  is removed; the active definition (the lower one, with try/except logging) is kept.
-- `bot/persistence/trade_logger.py`: the `db_path` typing mismatch in `__init__` is
-  resolved (e.g., `self.db_path: str | Path`), preserving the `:memory:` short-circuit
-  behavior exactly.
-- I001 unsorted-import errors are fixed via `ruff check . --fix`.
-- E402 in `scripts/*.py` (imports after `sys.path.insert`) is silenced via per-line
-  `# noqa: E402` -- this is the canonical pattern for sys.path-manipulation scripts.
-- E501 line-too-long errors are reformatted with parentheses / line continuations. No
-  string content may be changed.
-- `requirements-dev.txt` gains `pandas-stubs>=2.2.0` and `types-PyYAML>=6.0.0`.
-- A new `mypy.ini` is created with targeted `ignore_missing_imports = True` for `ccxt`,
-  `ccxt.async_support`, and `pandas_ta` (no published stubs).
-- No file outside the explicit allow-list is modified.
-- No commit. No push.
+- `python scripts/validate.py` exits 0.
+- pytest 94/94 PASS (no regressions).
+- `ruff check .` reports 0 errors.
+- `mypy bot/` reports 0 errors WITHOUT the two `disable_error_code` sections.
+- `bot/core/backtester.py:37` is fixed properly using `typing.cast(int, index)` (or an
+  equivalent behavior-preserving narrowing like the enumerate pattern -- see Implementation
+  Guidance). No `# type: ignore`. No `disable_error_code`.
+- `bot/strategies/llm_signal.py:240-241` is fixed properly with an explicit `None`-guard
+  before `pd.to_numeric`. No `# type: ignore`. No `disable_error_code`.
+- `mypy.ini` no longer contains the `[mypy-bot.core.backtester]` or
+  `[mypy-bot.strategies.llm_signal]` sections, and the explanatory comment block above
+  them is also removed.
+- The other `mypy.ini` sections (`[mypy]`, `[mypy-ccxt]`, `[mypy-ccxt.async_support]`,
+  `[mypy-pandas_ta]`) are preserved unchanged.
+- No file outside the allow-list is modified.
 
 ## Source Feature
 
-NON_FUNCTIONAL_REQUIREMENTS (Maintainability) -- follow-up flagged in TASK-002 REVIEW_PASSED.
+T004 (ACTIVE-TASKS.md NEXT) -- TASK-003 REVIEW_PASSED follow-up.
 
 ## Source File
 
-`C:\Users\paolo\WORKSPACCIO\10_PROJECTS\trading-bot\feature.md`
-`C:\Users\paolo\WORKSPACCIO\10_PROJECTS\trading-bot\workflow\tasks\done.md` (TASK-002 entry)
+`C:\Users\paolo\WORKSPACCIO\10_PROJECTS\trading-bot\workflow\memory\ACTIVE-TASKS.md`
+`C:\Users\paolo\WORKSPACCIO\10_PROJECTS\trading-bot\workflow\tasks\done.md` (TASK-003 entry)
 
 ## Architecture Context
 
-- Python 3.12, ruff (target py312, line-length 100, select E/F/W/I), mypy (default config).
-- `pytest.ini` enforces `testpaths=tests`, `asyncio_mode=strict`. Do not touch it.
-- 94 tests currently pass in 3.17s. Any regression is a TASK-003 failure.
-- Quality runner: `scripts/validate.py` (TASK-001). It runs pytest, ruff, mypy in order.
-- New CI workflow (TASK-002) in `.github/workflows/ci.yml` runs the same three tools as
-  parallel jobs; cleaning ruff/mypy will unblock first-run CI green.
-- The project has no `mypy.ini`, `pyproject.toml`, or `setup.cfg`. Creating `mypy.ini` is
-  the canonical place for mypy configuration.
+- The two errors were introduced when TASK-003 added `pandas-stubs>=2.2.0` to
+  `requirements-dev.txt` to give mypy stub coverage for pandas. The stubs are correct;
+  the project code is the imprecise side and now needs explicit narrowing.
 
-## Existing Project Context — Verified Issues
+### `bot/core/backtester.py:37`
 
-### `bot/persistence/trade_logger.py` (4 mypy + 1 ruff = 5 errors)
-- Line 117 has a duplicate `log_order` method that overrides the line-46 definition.
-  Class-definition semantics: the second wins. The first is dead code.
-- Lines 15--22: parameter `db_path: str = "trades.db"` is reassigned to `Path(...).resolve()`
-  inside the function body, then `db_path.parent` is accessed. mypy reports:
-  - L18 `assignment`: Path != str
-  - L20, L21 `attr-defined`: "str" has no attribute "parent"
-- Line 117 `no-redef` mirrors the ruff F811.
+Current code (lines 36-37):
 
-### `bot/core/portfolio.py` (1 ruff)
-- L86: error message line is 102 chars (limit 100). Reformat by breaking the f-string.
+```python
+for index, candle in candle_frame.iterrows():
+    rolling_frame = candle_frame.iloc[: index + 1].copy()
+```
 
-### `bot/strategies/ensemble.py` (1 ruff)
-- L17: error message line is 122 chars. Reformat by breaking the f-string.
+`DataFrame.iterrows()` yields `(index: Hashable, row: Series)` per pandas-stubs. At runtime,
+`candle_frame` is built from `candles_to_dataframe(list[dict])` which produces a default
+`RangeIndex` (integers 0, 1, 2, ...), so `index` IS an `int` at runtime. mypy cannot know
+this because `Hashable` is the static type.
 
-### `scripts/*.py` (multiple ruff)
-- I001 unsorted imports -- run `ruff check . --fix`.
-- E402 module-level imports after `sys.path.insert(...)` -- add `# noqa: E402` per line.
-- E501 if any -- reformat.
+The `mypy.ini` currently suppresses this with `disable_error_code = operator`. T004 removes
+that suppression and narrows the type at the call site.
 
-### Pandas / yaml / ccxt mypy (~10 errors)
-- pandas/yaml: stubs exist -- add `pandas-stubs` and `types-PyYAML` to `requirements-dev.txt`.
-- ccxt: no published stubs -- add `[mypy-ccxt]` and `[mypy-ccxt.async_support]` with
-  `ignore_missing_imports = True` in `mypy.ini`.
-- pandas_ta: include defensively (`[mypy-pandas_ta]` with `ignore_missing_imports = True`).
+### `bot/strategies/llm_signal.py:240-241`
+
+Current code (lines 239-243):
+
+```python
+last = df.iloc[-1]
+open_price = pd.to_numeric(last.get("open"), errors="coerce")
+close_price = pd.to_numeric(last.get("close"), errors="coerce")
+if pd.isna(open_price) or pd.isna(close_price) or float(open_price) == 0.0:
+    return 0.0
+```
+
+`last.get("open")` returns `Any | None` per pandas-stubs. `pd.to_numeric` does not have a
+public overload that accepts `None`, hence `call-overload`. At runtime, `pd.to_numeric(None,
+errors="coerce")` returns `NaN` -- but the static stubs disallow it.
+
+The `mypy.ini` currently suppresses this with `disable_error_code = call-overload`. T004
+removes that suppression and adds an explicit `None`-guard.
+
+## Existing Project Context
+
+Current `mypy.ini` content (verified at task-claim time):
+
+```ini
+[mypy]
+python_version = 3.12
+
+[mypy-ccxt]
+ignore_missing_imports = True
+
+[mypy-ccxt.async_support]
+ignore_missing_imports = True
+
+[mypy-pandas_ta]
+ignore_missing_imports = True
+
+# Per-module disables for errors surfaced only after adding pandas-stubs.
+# These files are out of scope for TASK-003 (conformance-only, no runtime changes).
+# A proper fix requires touching the source, which is reserved for a follow-up task.
+[mypy-bot.core.backtester]
+disable_error_code = operator
+
+[mypy-bot.strategies.llm_signal]
+disable_error_code = call-overload
+```
+
+After T004, the file must contain only the first 4 sections (no comment block, no
+`bot.core.backtester` or `bot.strategies.llm_signal` sections).
 
 ## Code Project Root
 
 `C:\Users\paolo\WORKSPACCIO\10_PROJECTS\trading-bot\`
 
-## Workflow Root
-
-`C:\Users\paolo\WORKSPACCIO\10_PROJECTS\trading-bot\workflow\tasks\`
-
 ## Files You MAY Modify (allow-list)
 
-Source files (existing):
-- `bot/persistence/trade_logger.py`
-- `bot/core/portfolio.py`
-- `bot/strategies/ensemble.py`
-- `main.py` (only if it has ruff/mypy errors; verify first via ruff/mypy output)
-- `scripts/backtest.py`
-- `scripts/backtest_run.py`
-- `scripts/download_history.py`
-- `scripts/optimize_ma.py`
-
-Config files:
-- `requirements-dev.txt` (add `pandas-stubs>=2.2.0`, `types-PyYAML>=6.0.0`)
-
-New files:
-- `mypy.ini` (create with the configuration described above)
-
-You MUST run `ruff check .` and `mypy bot/` FIRST and let the actual output drive
-which files you touch. Do not modify a file that no longer has an error.
+- `bot/core/backtester.py`
+- `bot/strategies/llm_signal.py`
+- `mypy.ini`
 
 ## Files You MUST NOT Modify
 
 - `tests/` (any file)
-- `bot/` (except the three files in the allow-list above)
-- `pytest.ini`, `ruff.toml`, `requirements.txt`, `config.yaml`
-- `.env`, `.env.example`, `.gitignore`, `.gitattributes`
-- `.github/workflows/ci.yml`, `Dockerfile`, `.dockerignore` (TASK-002 artifacts)
-- `feature.md`, `CLAUDE.md`, `docs/` (any file)
-- Anything under `workflow/`
-- Anything under `.claude/`
+- Any `bot/` file other than the two listed above.
+- `feature.md`, `CLAUDE.md`, `pytest.ini`, `ruff.toml`, `requirements.txt`,
+  `requirements-dev.txt`, `config.yaml`, `.env*`, `.gitignore`, `.gitattributes`,
+  `.github/`, `Dockerfile`, `.dockerignore`.
+- Anything under `workflow/`, `docs/`, or `.claude/`.
 
 ## Implementation Guidance
 
-### `bot/persistence/trade_logger.py`
+### Fix 1: `bot/core/backtester.py:37`
 
-**Fix 1: Remove the dead duplicate.** Delete the FIRST `log_order` definition (lines 46--95
-inclusive). Keep the SECOND one (the lower one with try/except logging). After the delete,
-the file should have exactly one `log_order` method.
+Two equivalent options (pick the cleaner; do NOT do both):
 
-Verify by running `pytest tests/` -- any test that exercises `log_order` should still pass
-because tests have been hitting the SECOND definition (the active one) all along.
-
-**Fix 2: db_path typing.** Refactor `__init__` to use a `str | Path` union. Recommended:
+**Option A (recommended -- minimal diff, explicit narrowing):**
 
 ```python
-def __init__(self, db_path: str = "trades.db") -> None:
-    self.db_path: str | Path
-    if db_path == ":memory:":
-        self.db_path = db_path
-    else:
-        resolved = Path(db_path).resolve()
-        if not os_path.exists(resolved.parent):
-            raise ValueError(
-                f"Database parent directory does not exist: {resolved.parent}"
-            )
-        self.db_path = resolved
-    self._connection: aiosqlite.Connection | None = None
+from typing import Any, cast  # extend the existing typing import
+
+# ... later, at the loop ...
+for index, candle in candle_frame.iterrows():
+    rolling_frame = candle_frame.iloc[: cast(int, index) + 1].copy()
+```
+
+`typing.cast` is a no-op at runtime; behavior is preserved exactly. mypy now treats `index`
+as `int` at that specific use site.
+
+**Option B (slightly larger diff, no cast needed):**
+
+```python
+for i, (_, candle) in enumerate(candle_frame.iterrows()):
+    rolling_frame = candle_frame.iloc[: i + 1].copy()
+```
+
+`enumerate` provides a typed `int` counter; the original `index` value is discarded with `_`.
+At runtime the result is identical because the dataframe's default RangeIndex matches the
+enumerate counter.
+
+If you pick Option A, verify that `from typing import` already includes the symbols you need
+and extend rather than duplicate. If you pick Option B, verify that nothing inside the loop
+body references `index` directly.
+
+### Fix 2: `bot/strategies/llm_signal.py:240-241`
+
+Add explicit `None`-guard before `pd.to_numeric`. Use `float("nan")` as the fallback so the
+existing `pd.isna(...)` check in the next line continues to early-return 0.0 for missing
+data:
+
+```python
+last = df.iloc[-1]
+raw_open = last.get("open")
+raw_close = last.get("close")
+open_price = pd.to_numeric(
+    raw_open if raw_open is not None else float("nan"),
+    errors="coerce",
+)
+close_price = pd.to_numeric(
+    raw_close if raw_close is not None else float("nan"),
+    errors="coerce",
+)
+if pd.isna(open_price) or pd.isna(close_price) or float(open_price) == 0.0:
+    return 0.0
 ```
 
 Behavior preservation check:
-- `TradeLogger(":memory:")` -> `self.db_path == ":memory:"` (str). Same as before.
-- `TradeLogger("trades.db")` -> `self.db_path` is a resolved `Path`. Same as before.
-- Same ValueError raised with same message when parent directory is missing.
+- key missing -> `None` -> fallback `nan` -> `pd.to_numeric(nan, "coerce")` is `nan` -> `pd.isna` True -> return 0.0 (same as before).
+- key present, value is `None` -> same path as above.
+- key present, value is 0 -> `pd.to_numeric(0, "coerce")` is 0 -> `float == 0.0` True -> return 0.0 (same as before).
+- key present, value is valid number -> normal computation (same as before).
 
-### `bot/core/portfolio.py` L86 E501
+Note: do NOT use `or` short-circuit (`last.get("open") or float("nan")`) because Python
+treats `0` as falsy and that would substitute `nan` for a valid `0` value, changing behavior.
 
-Reformat by wrapping the f-string in parentheses across two lines. Do NOT change the
-message content.
+### Fix 3: `mypy.ini`
 
-### `bot/strategies/ensemble.py` L17 E501
-
-Same: wrap the f-string. Do NOT change the message content.
-
-### `scripts/*.py` I001 + E402 + E501
-
-1. Run `ruff check scripts/ --fix` to auto-fix I001.
-2. For each E402 line in a script that follows `sys.path.insert(...)`, append
-   `  # noqa: E402` to the import line. Do not move imports.
-3. For any remaining E501, reformat using parentheses/continuations.
-
-### `requirements-dev.txt`
-
-Append:
-```
-pandas-stubs>=2.2.0
-types-PyYAML>=6.0.0
-```
-
-Then install them in the venv before re-running mypy:
-```
-.venv/Scripts/python.exe -m pip install pandas-stubs>=2.2.0 types-PyYAML>=6.0.0
-```
-
-### `mypy.ini` (new file)
+Remove the entire trailing block from `# Per-module disables for errors surfaced only after
+adding pandas-stubs.` through the last line. The resulting file should end with the
+`[mypy-pandas_ta]` section:
 
 ```ini
 [mypy]
@@ -201,30 +215,31 @@ ignore_missing_imports = True
 ignore_missing_imports = True
 ```
 
+(Single trailing newline at EOF.)
+
 ## Constraints
 
-- Work only on this task.
-- Modify only files in the allow-list above.
-- Do not change runtime behavior anywhere.
-- Do not change test files.
-- Do not change error message text.
-- Do not introduce new runtime dependencies.
-- Do not commit. Do not push.
-- Report every changed file.
-- Report every command executed.
-- Report before/after error counts for ruff AND mypy.
+- Modify only the three allow-list files.
+- No runtime behavior change. No error-message change.
+- No `# type: ignore`. No new `disable_error_code`.
+- No changes to test files. No commits. No pushes.
+- Report every changed file. Report every command run.
 
-## Required Checks
+## Required Checks (in order)
 
-1. **Before any fixes:** run `ruff check .` and `mypy bot/` and capture the exact baseline
-   (error count per tool). This is the "before" snapshot.
-2. **After all fixes:**
-   a. Run `pytest` -- must be 94/94 PASS. If anything fails, stop and report.
-   b. Run `ruff check .` -- must be 0 errors. If any remain, stop and report which.
-   c. Run `mypy bot/` -- must be 0 errors. If any remain, stop and report which.
-   d. Run `python scripts/validate.py` -- must exit 0.
-3. **Verify diff scope:** `git status --short` should show only files from the allow-list
-   (plus the new `mypy.ini`). If any other path appears, stop and report.
+1. Baseline capture: `.venv/Scripts/python.exe -m ruff check .` and `.venv/Scripts/python.exe
+   -m mypy bot/`. With current `mypy.ini`, mypy should report 0 errors (suppressions are
+   in effect). Capture both outputs.
+2. Apply the three fixes.
+3. Re-run `.venv/Scripts/python.exe -m mypy bot/` -- must report 0 errors WITHOUT the two
+   suppression sections (which you have just removed).
+4. Re-run `.venv/Scripts/python.exe -m ruff check .` -- must report 0 errors.
+5. Run `.venv/Scripts/python.exe -m pytest` -- must report 94 passed.
+6. Run `.venv/Scripts/python.exe scripts/validate.py` -- must exit 0.
+7. Run `git status --short` -- must show only the three allow-list paths plus the
+   orchestrator's workflow state edits.
+
+If ANY check fails, do NOT mask it -- stop and report.
 
 ## Final Output Required
 
@@ -233,7 +248,8 @@ Return compact output to `workflow/tasks/codex/codex-output.md`:
 - summary
 - files changed (every one, with one-line description)
 - commands run (every one, with exit code)
-- test results: BEFORE/AFTER counts for pytest, ruff, mypy; final validate.py exit code
-- risks (any latent behavioral concerns, especially around the trade_logger refactor)
+- test results: BEFORE/AFTER for pytest, ruff, mypy; final validate.py exit code
+- risks (any latent behavioral concerns -- especially around the iterrows fix and the
+  None-guard fix)
 - follow-up tasks (if any)
-- compliance confirmation (allow-list discipline, no commit, no push)
+- compliance confirmation (allow-list discipline, no behavior change, no commit, no push)
