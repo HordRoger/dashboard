@@ -1,32 +1,41 @@
 # Active Tasks
 
+## SECTION_SEMANTICS
+
+- NOW: task currently in active execution (one at a time).
+- NEXT: memory-level next-candidate summary. Operator shortlist, not an execution queue.
+- BLOCKED: tasks that cannot proceed without a missing input or decision.
+- PENDING: additional memory-level pending notes, if any. Not the authoritative queue.
+- Authoritative executable queue: workflow/tasks/pending.md.
+- This file (ACTIVE-TASKS.md) is memory summary only, not the execution queue.
+
 ## NOW
 
 No active task registered.
 
 ## NEXT
 
-### T001 — Define CI/CD pipeline
+### T001 - Define CI/CD pipeline
 
-Status: pending
+Memory Status: next-candidate
 Owner: user
 Source: feature.md (CONSTRAINTS, NON_FUNCTIONAL_REQUIREMENTS)
 Scope: Select CI runner (GitHub Actions or equivalent). Define test, lint, type-check pipeline.
 Next action: Create .github/workflows/ or equivalent. Decide runner.
 Blocker: Deployment target not decided (Q6).
 
-### T002 — Define deployment runbook
+### T002 - Define deployment runbook
 
-Status: pending
+Memory Status: next-candidate
 Owner: user
 Source: feature.md OPEN_QUESTIONS Q6
 Scope: Document how to run the bot in production (VPS, Docker, or other).
 Next action: Decide deployment target, then write docs/deploy.md.
 Blocker: Q6 unanswered.
 
-### T003 — Define performance thresholds
+### T003 - Define performance thresholds
 
-Status: pending
+Memory Status: next-candidate
 Owner: user
 Source: feature.md OPEN_QUESTIONS Q7, Q8
 Scope: Set minimum Sharpe ratio and max drawdown targets for live trading readiness.
@@ -43,7 +52,7 @@ No additional pending tasks.
 
 ## DONE
 
-### T000 — Documentation and memory migration
+### T000 - Documentation and memory migration
 
 Status: done
 Owner: claude
@@ -57,7 +66,8 @@ Next action: None.
 
 ### T000 - Task title
 
-Status: active | blocked | pending | done
+Status: active | blocked | done
+Memory Status: next-candidate  (NEXT section only -- not an execution status)
 Owner: claude | user | codex | other
 Source: feature.md | user | decision | bug
 Scope: short description

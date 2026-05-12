@@ -1,4 +1,4 @@
-﻿# Session Log
+# Session Log
 
 ## LOG_RULES
 
@@ -10,13 +10,21 @@
 
 ## ENTRIES
 
-### YYYY-MM-DD - Session title
+### 2026-05-10 - Documentation and memory migration
 
 Summary:
-Compact summary.
+- Completed documentation and memory migration for trading-bot.
+- Registered accepted decisions D001-D008.
+- Confirmed project-local memory files as source of truth for trading-bot state.
+- Recorded T000 as done in ACTIVE-TASKS.md.
 
-Changed:
-- Change 1
+Files:
+- CLAUDE.md
+- feature.md
+- workflow/memory/INDEX.md
+- workflow/memory/PROJECT-STATE.md
+- workflow/memory/ACTIVE-TASKS.md
+- workflow/memory/DECISIONS.md
 
 Next:
-- Next action
+- Use session-close protocol for future durable state deltas.

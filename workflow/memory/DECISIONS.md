@@ -1,4 +1,4 @@
-﻿# Project Decisions
+# Project Decisions
 
 ## DECISION_FORMAT
 
@@ -22,7 +22,7 @@ Links:
 
 ## ACCEPTED_DECISIONS
 
-### D001 â€” Exchange abstraction via ABC
+### D001 - Exchange abstraction via ABC
 
 Date: 2026-05-10
 Status: accepted
@@ -37,7 +37,7 @@ and cancel_order(). PaperExchange and BinanceExchange are concrete implementatio
 strict substitutes at the engine interface.
 
 Consequences:
-- TradingEngine is exchange-agnostic â€” switching between paper and live requires only
+- TradingEngine is exchange-agnostic - switching between paper and live requires only
   a config change, not a code change.
 - Adding a new exchange requires only a new Exchange subclass.
 - Test suites can mock Exchange without touching engine logic.
@@ -49,7 +49,7 @@ Links:
 
 ---
 
-### D002 â€” Strategy abstraction via ABC returning frozen Signal
+### D002 - Strategy abstraction via ABC returning frozen Signal
 
 Date: 2026-05-10
 Status: accepted
@@ -74,7 +74,7 @@ Links:
 
 ---
 
-### D003 â€” Async-first design (asyncio + aiosqlite)
+### D003 - Async-first design (asyncio + aiosqlite)
 
 Date: 2026-05-10
 Status: accepted
@@ -91,7 +91,7 @@ asyncio.run() at the top level.
 Consequences:
 - Non-blocking I/O throughout the trading loop.
 - Test suite requires pytest-asyncio with asyncio_mode = strict (enforced in pytest.ini).
-- Synchronous callers must use asyncio.run() â€” mixing sync and async is not supported.
+- Synchronous callers must use asyncio.run() - mixing sync and async is not supported.
 
 Links:
 - bot/core/engine.py
@@ -100,7 +100,7 @@ Links:
 
 ---
 
-### D004 â€” LLM strategy is experimental and uses local Ollama only
+### D004 - LLM strategy is experimental and uses local Ollama only
 
 Date: 2026-05-10
 Status: accepted
@@ -116,7 +116,7 @@ The strategy is marked experimental in the project specification.
 
 Consequences:
 - No additional secret management for LLM inference.
-- Requires Ollama running locally â€” increases deployment complexity.
+- Requires Ollama running locally - increases deployment complexity.
 - LLM outputs are non-deterministic: backtests are not reproducible across runs.
 - The strategy has no proven statistical edge and must not be used in live trading
   without independent validation.
@@ -127,7 +127,7 @@ Links:
 
 ---
 
-### D005 â€” RiskManager is a mandatory order gate, not advisory
+### D005 - RiskManager is a mandatory order gate, not advisory
 
 Date: 2026-05-10
 Status: accepted
@@ -138,7 +138,7 @@ the signal. Relying on strategy authors to self-enforce limits is insufficient.
 
 Decision:
 TradingEngine calls RiskManager.check_order() before every order. Orders that fail the
-check are dropped immediately â€” not queued, not retried, not logged as executed. The
+check are dropped immediately - not queued, not retried, not logged as executed. The
 risk manager cannot be bypassed by any strategy.
 
 Consequences:
@@ -154,7 +154,7 @@ Links:
 
 ---
 
-### D006 â€” API keys via environment variables only
+### D006 - API keys via environment variables only
 
 Date: 2026-05-10
 Status: accepted
@@ -181,7 +181,7 @@ Links:
 
 ---
 
-### D007 â€” Paper trading uses real Binance OHLCV
+### D007 - Paper trading uses real Binance OHLCV
 
 Date: 2026-05-10
 Status: accepted
@@ -197,7 +197,7 @@ Portfolio state is tracked identically to live mode.
 
 Consequences:
 - Paper trading requires network access to Binance public API.
-- Simulated fills use close price â€” real live fills may differ due to slippage and
+- Simulated fills use close price - real live fills may differ due to slippage and
   partial fills. Paper results are not a guarantee of live performance.
 - PaperExchange and BinanceExchange are strict substitutes at the Exchange ABC interface.
 
@@ -206,7 +206,7 @@ Links:
 
 ---
 
-### D008 â€” Dual-path backtesting: simple (Backtester) and research (ResearchBacktester)
+### D008 - Dual-path backtesting: simple (Backtester) and research (ResearchBacktester)
 
 Date: 2026-05-10
 Status: accepted
@@ -237,7 +237,7 @@ Consequences:
 - Simple backtester is fast and suited for parameter search (optimize_ma.py).
 - Research backtester provides more realistic cost modeling but requires domain config
   objects (StrategyConfig from bot/strategies/domain.py).
-- Results are not directly comparable â€” different metrics, different configuration surfaces.
+- Results are not directly comparable - different metrics, different configuration surfaces.
 - Backtesting with either class is not a guarantee of live performance.
 
 Links:
