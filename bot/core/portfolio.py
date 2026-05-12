@@ -83,7 +83,9 @@ class Portfolio:
             raise ValueError("'positions' must be a dictionary")
         for currency, quantity in positions.items():
             if not isinstance(currency, str):
-                raise ValueError(f"Position currency must be a string, got {type(currency).__name__}")
+                raise ValueError(
+                    f"Position currency must be a string, got {type(currency).__name__}"
+                )
             if not isinstance(quantity, (int, float)) or quantity < 0:
                 raise ValueError(f"Position quantity for {currency} must be a non-negative number")
 

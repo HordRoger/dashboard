@@ -124,3 +124,99 @@ the CI level. Deployment runbook (T002) and registry push are explicitly out of 
 - Codex Runner completed at 2026-05-12. 3 files created (.github/workflows/ci.yml, Dockerfile, .dockerignore). Sanity checks: YAML OK, pytest 94/94, ruff/mypy at pre-existing baseline, docker-build UNAVAILABLE locally. Transitioned to CODEX_DONE. Gate set to LOCKED_BY_REVIEW.
 - Review phase started at 2026-05-12 (feature-dev:code-reviewer). State REVIEW_RUNNING.
 - Reviewer returned REVIEW_PASSED with 21/21 checklist items at 2026-05-12. State COMPLETED. Gate set to REVIEW_PASSED. Commit deliberately deferred per orchestrator instruction.
+
+
+## TASK-ID: TASK-003
+
+State: COMPLETED
+Priority: HIGH
+Type: REFACTOR
+Owner: codex
+Source Feature: NON_FUNCTIONAL_REQUIREMENTS (Maintainability) - lint/type-check debt blocking CI green (TASK-002 follow-up)
+Source File: feature.md / workflow/tasks/done.md TASK-002 review notes
+Started At: 2026-05-12
+Completed At: 2026-05-12
+
+### Objective
+
+Clear the pre-existing ruff (26) and mypy (17) errors so that `python scripts/validate.py`
+exits 0 and the new CI workflow (TASK-002) can reach green on its first run. All fixes
+must be conformance-only -- no runtime behavior changes. pytest must remain 94/94 PASS.
+
+### Acceptance Criteria
+
+- `python scripts/validate.py` exits 0 (all three gates green: pytest, ruff, mypy).
+- pytest still passes 94/94 (no regressions).
+- `ruff check .` reports 0 errors.
+- `mypy bot/` reports 0 errors.
+- The dead duplicate `log_order` definition in `bot/persistence/trade_logger.py` is removed
+  (the second/active definition at line 117 is kept; the first one at line 46 is deleted).
+- The `db_path` typing mismatch in `bot/persistence/trade_logger.py` __init__ is resolved
+  with a `str | Path` union or equivalent, preserving the existing `:memory:` short-circuit
+  behavior exactly.
+- I001 unsorted-import errors are fixed with `ruff check . --fix` (auto-fix).
+- E402 module-level-imports-not-at-top errors in `scripts/*.py` (which follow `sys.path.insert`)
+  are suppressed with a per-line `# noqa: E402` comment -- the path manipulation is the
+  legitimate justification.
+- E501 line-too-long errors are reformatted (split long error messages onto multiple lines,
+  use parentheses for line continuation). No string content may be changed.
+- mypy `import-untyped` for pandas and yaml is fixed by adding `pandas-stubs` and
+  `types-PyYAML` to `requirements-dev.txt`.
+- mypy `import-untyped` for ccxt (and pandas_ta defensively) is suppressed via a new
+  `mypy.ini` with targeted `ignore_missing_imports = True` per module.
+- No file outside the explicit allowed list is modified.
+- No commit. No push.
+
+### Constraints
+
+- **No behavior change.** Every fix must be conformance-only. If a fix would require a
+  logic change, error-message change, or runtime behavior change, STOP and report the case
+  rather than guessing.
+- Do not modify `tests/`, `feature.md`, `CLAUDE.md`, `pytest.ini`, `ruff.toml`,
+  `requirements.txt`, `config.yaml`, `.env`, `.env.example`, `.gitignore`, `.gitattributes`,
+  `main.py` unless it has ruff/mypy errors (verify via ruff/mypy output first), or any
+  file under `workflow/`, `.github/`, `docs/`, `.claude/`.
+- Do not modify `.github/workflows/ci.yml`, `Dockerfile`, `.dockerignore` (TASK-002 artifacts).
+- Do not introduce new dependencies in `requirements.txt`. Only `requirements-dev.txt` may
+  receive new dev-only dependencies (`pandas-stubs`, `types-PyYAML`).
+- Do not change the public surface of `TradeLogger`: keep the `db_path` parameter accepting
+  `str` (callers pass strings), keep `self.db_path` accessible, keep the `:memory:`
+  short-circuit semantics.
+- Do not silence ruff/mypy errors with blanket `# noqa` or `# type: ignore` if a proper fix
+  is available. Use suppression only where it is the canonical pattern (E402 after
+  `sys.path.insert`, mypy `ignore_missing_imports` for untyped third-party libs).
+- Do not commit. Do not push to git.
+- Report every changed file. Report every command executed.
+- Report before/after error counts for ruff and mypy.
+
+### Files Likely Involved
+
+Investigation required (Codex must run `ruff check .` and `mypy bot/` first to get the
+exact current list). Expected scope:
+
+Source files (existing; modify):
+- `bot/persistence/trade_logger.py` (F811 redefinition, assignment, attr-defined, no-redef)
+- `bot/core/portfolio.py` (E501)
+- `bot/strategies/ensemble.py` (E501)
+- `main.py` (E501 - confirm)
+- `scripts/backtest.py` (I001, E402, possibly E501)
+- `scripts/backtest_run.py` (I001, E402, possibly E501)
+- `scripts/download_history.py` (I001, E402, possibly E501)
+- `scripts/optimize_ma.py` (I001, E402, possibly E501)
+
+Config (existing; modify):
+- `requirements-dev.txt` -- add `pandas-stubs>=2.2.0`, `types-PyYAML>=6.0.0`
+
+Config (new file):
+- `mypy.ini` -- targeted `ignore_missing_imports = True` for `ccxt`, `ccxt.async_support`,
+  `pandas_ta` modules. Python target = 3.12.
+
+### Lifecycle Log
+
+- Generated from session-close follow-up note and TASK-002 review at 2026-05-12 by Claude
+  Code main thread (orchestrator).
+- Pending task ID `TASK-003` allocated; previous TASK-001, TASK-002 already COMPLETED.
+- Transitioned to CODEX_RUNNING at 2026-05-12 by general-purpose agent (Codex Runner phase).
+- Codex Runner completed at 2026-05-12. 9 files modified + 1 created (mypy.ini). Sanity checks: pytest 94/94, ruff 0, mypy 0, validate.py exit 0. Transitioned to CODEX_DONE. Gate set to LOCKED_BY_REVIEW. Reviewer must judge the config-layer mypy.ini `disable_error_code` suppression of 3 newly-surfaced errors in out-of-scope files.
+- Review phase started at 2026-05-12 (feature-dev:code-reviewer). State REVIEW_RUNNING.
+- Reviewer returned REVIEW_PASSED with 25/25 checklist items at 2026-05-12. mypy.ini decision explicitly judged ACCEPTABLE on all 5 sub-tests (narrowness, minimality, no hidden TASK-003 errors, allow-list constraint forced this, follow-up is concrete). State COMPLETED. Gate set to REVIEW_PASSED. Commit deliberately deferred per orchestrator instruction. Follow-up: TASK-004 (or later) must properly type-narrow bot/core/backtester.py:37 and bot/strategies/llm_signal.py:240-241 and remove the two disable_error_code entries from mypy.ini.

@@ -8,6 +8,7 @@ import signal
 import sys
 
 from dotenv import load_dotenv
+
 from bot.config.settings import load_settings
 from bot.core.engine import TradingEngine
 from bot.core.logging_config import setup_logging
@@ -102,7 +103,10 @@ async def async_main() -> None:
     parser.add_argument(
         "--reset-portfolio",
         action="store_true",
-        help="Wipe portfolio_state.json and start fresh from config initial_balance_usdt (paper mode only)",
+        help=(
+            "Wipe portfolio_state.json and start fresh from config initial_balance_usdt "
+            "(paper mode only)"
+        ),
     )
     args = parser.parse_args()
 
@@ -121,7 +125,9 @@ async def async_main() -> None:
         if args.once:
             await engine.run_once(symbol, timeframe)
         else:
-            await engine.run_loop(symbol, timeframe, interval_seconds=timeframe_to_seconds(timeframe))
+            await engine.run_loop(
+                symbol, timeframe, interval_seconds=timeframe_to_seconds(timeframe)
+            )
     finally:
         close = getattr(engine.exchange, "close", None)
         if close is not None:

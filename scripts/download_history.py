@@ -2,15 +2,15 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
-import sys
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from bot.data.history_downloader import fetch_candles, parse_iso_to_ms, write_csv
+from bot.data.history_downloader import fetch_candles, parse_iso_to_ms, write_csv  # noqa: E402
 
 
 async def async_main() -> None:
@@ -18,8 +18,12 @@ async def async_main() -> None:
     parser.add_argument("--symbol", default="BTC/USDT", help="Market symbol, e.g. BTC/USDT")
     parser.add_argument("--timeframe", default="1h", help="ccxt timeframe, e.g. 1h")
     parser.add_argument("--since", required=True, help="Start date as YYYY-MM-DD")
-    parser.add_argument("--limit", type=int, default=1000, help="Max candles per request (default 1000)")
-    parser.add_argument("--out", default="history.csv", help="Output CSV path (default history.csv)")
+    parser.add_argument(
+        "--limit", type=int, default=1000, help="Max candles per request (default 1000)"
+    )
+    parser.add_argument(
+        "--out", default="history.csv", help="Output CSV path (default history.csv)"
+    )
     args = parser.parse_args()
 
     since_ms = parse_iso_to_ms(args.since)

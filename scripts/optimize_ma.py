@@ -2,17 +2,16 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from pathlib import Path
 import sys
+from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from bot.core.backtester import Backtester
-from bot.exchanges.paper_exchange import PaperExchange
-from bot.strategies.ma_crossover import MACrossoverStrategy
-
+from bot.core.backtester import Backtester  # noqa: E402
+from bot.exchanges.paper_exchange import PaperExchange  # noqa: E402
+from bot.strategies.ma_crossover import MACrossoverStrategy  # noqa: E402
 
 FAST_PERIODS = [5, 7, 9, 12, 15, 20]
 SLOW_PERIODS = [20, 25, 30, 40, 50, 60]

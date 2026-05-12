@@ -2,87 +2,86 @@
 
 ## Task ID
 
-TASK-002 (implements feature-level T001 from ACTIVE-TASKS.md)
+TASK-003
 
 ## Objective
 
-Define the CI/CD pipeline for trading-bot. Create a GitHub Actions workflow that runs the
-existing quality gates (pytest, ruff, mypy) and builds a Docker image as the primary
-CI artifact, per D009.
+Clear the pre-existing ruff (26) and mypy (17) errors so that `python scripts/validate.py`
+exits 0 and the new CI workflow (from TASK-002) can reach green on its first run.
 
-No automatic deployment. No registry push. No live-trading enablement. No fixes to the
-pre-existing ruff/mypy debt (it is tracked separately).
+All fixes must be **conformance-only** -- no runtime behavior changes. pytest must remain
+94/94 PASS. No string contents, function signatures, error messages, or logic flow may be
+changed.
 
 ## Acceptance Criteria
 
-- `.github/workflows/ci.yml` exists and is valid YAML.
-- CI triggers on `push` to `main` and on `pull_request` targeting `main`.
-- CI runs on `ubuntu-latest` with Python 3.12.
-- CI installs dependencies from `requirements.txt` and `requirements-dev.txt`.
-- CI runs `pytest` (respecting `pytest.ini`: `testpaths=tests`, `asyncio_mode=strict`).
-- CI runs `ruff check .` (respecting `ruff.toml`).
-- CI runs `mypy bot/`.
-- CI builds the Docker image from the project `Dockerfile` (push: false) and reports success.
-- `Dockerfile` exists, builds locally without error, uses `python:3.12-slim`, copies
-  `bot/`, `scripts/`, `main.py`, and `config.yaml`, installs runtime dependencies only
-  (no `requirements-dev.txt`), runs as a non-root user, and has a deterministic `CMD`.
-- `.dockerignore` excludes `.git/`, `.venv/`, Python/pytest/ruff/mypy caches, `.env*`,
-  `*.db`, `*.log`, `portfolio_state.json`, `tests/`, `docs/`, `workflow/`, `.claude/`,
-  editor folders, and `*.md`.
-- The pipeline does not push to any registry.
-- The pipeline does not deploy and does not enable live trading.
-- The pipeline does not modify trading logic, risk parameters, strategies, secrets, or
-  the live-trading readiness policy (D011).
-- Known pre-existing ruff (26) and mypy (17) errors are reported as a follow-up task in the
-  Codex output — not fixed in this task.
+- `python scripts/validate.py` exits 0 (all three gates green).
+- pytest: 94/94 PASS, no regressions.
+- `ruff check .`: 0 errors.
+- `mypy bot/`: 0 errors.
+- `bot/persistence/trade_logger.py`: the dead duplicate `log_order` definition at the top
+  is removed; the active definition (the lower one, with try/except logging) is kept.
+- `bot/persistence/trade_logger.py`: the `db_path` typing mismatch in `__init__` is
+  resolved (e.g., `self.db_path: str | Path`), preserving the `:memory:` short-circuit
+  behavior exactly.
+- I001 unsorted-import errors are fixed via `ruff check . --fix`.
+- E402 in `scripts/*.py` (imports after `sys.path.insert`) is silenced via per-line
+  `# noqa: E402` -- this is the canonical pattern for sys.path-manipulation scripts.
+- E501 line-too-long errors are reformatted with parentheses / line continuations. No
+  string content may be changed.
+- `requirements-dev.txt` gains `pandas-stubs>=2.2.0` and `types-PyYAML>=6.0.0`.
+- A new `mypy.ini` is created with targeted `ignore_missing_imports = True` for `ccxt`,
+  `ccxt.async_support`, and `pandas_ta` (no published stubs).
+- No file outside the explicit allow-list is modified.
+- No commit. No push.
 
 ## Source Feature
 
-T001 (ACTIVE-TASKS.md) — feature.md CONSTRAINTS, NON_FUNCTIONAL_REQUIREMENTS, D009, D011 Gate 4.
+NON_FUNCTIONAL_REQUIREMENTS (Maintainability) -- follow-up flagged in TASK-002 REVIEW_PASSED.
 
 ## Source File
 
 `C:\Users\paolo\WORKSPACCIO\10_PROJECTS\trading-bot\feature.md`
+`C:\Users\paolo\WORKSPACCIO\10_PROJECTS\trading-bot\workflow\tasks\done.md` (TASK-002 entry)
 
 ## Architecture Context
 
-- Python 3.12 project; async-first.
-- Quality tooling already configured:
-  - `pytest.ini`: `testpaths=tests`, `asyncio_mode=strict`, `cache_dir=.pytest_cache_local`,
-    `addopts=--basetemp=.pytest_tmp`.
-  - `ruff.toml`: `target-version=py312`, `line-length=100`, `select=[E,F,W,I]`.
-  - `mypy` installed via `requirements-dev.txt`; checks `bot/`.
-- Local quality-gate runner exists: `scripts/validate.py` (TASK-001). CI may invoke each
-  tool directly OR call `scripts/validate.py`. Prefer separate steps for parallelism
-  and clearer failure attribution in CI logs.
-- Bot package: `bot/` (config, core, data, exchanges, indicators, notifications,
-  persistence, risk, strategies). No `bot/__main__.py` is present; the actual runtime
-  entrypoint is `main.py` at the project root.
-- Runtime configuration:
-  - `config.yaml` (committed, placeholders only — no secrets).
-  - `.env` (gitignored, holds Binance keys, Telegram token, etc.).
-- Existing scripts: `scripts/backtest.py`, `scripts/backtest_run.py`, `scripts/optimize_ma.py`,
-  `scripts/download_history.py`, `scripts/validate.py`.
+- Python 3.12, ruff (target py312, line-length 100, select E/F/W/I), mypy (default config).
+- `pytest.ini` enforces `testpaths=tests`, `asyncio_mode=strict`. Do not touch it.
+- 94 tests currently pass in 3.17s. Any regression is a TASK-003 failure.
+- Quality runner: `scripts/validate.py` (TASK-001). It runs pytest, ruff, mypy in order.
+- New CI workflow (TASK-002) in `.github/workflows/ci.yml` runs the same three tools as
+  parallel jobs; cleaning ruff/mypy will unblock first-run CI green.
+- The project has no `mypy.ini`, `pyproject.toml`, or `setup.cfg`. Creating `mypy.ini` is
+  the canonical place for mypy configuration.
 
-Deployment target (D009): Docker / Docker Compose on Ubuntu VPS. The Dockerfile produced by
-this task must be compatible with that target, but the deployment runbook itself (T002) and
-the registry push pipeline are out of scope here.
+## Existing Project Context — Verified Issues
 
-## Existing Project Context
+### `bot/persistence/trade_logger.py` (4 mypy + 1 ruff = 5 errors)
+- Line 117 has a duplicate `log_order` method that overrides the line-46 definition.
+  Class-definition semantics: the second wins. The first is dead code.
+- Lines 15--22: parameter `db_path: str = "trades.db"` is reassigned to `Path(...).resolve()`
+  inside the function body, then `db_path.parent` is accessed. mypy reports:
+  - L18 `assignment`: Path != str
+  - L20, L21 `attr-defined`: "str" has no attribute "parent"
+- Line 117 `no-redef` mirrors the ruff F811.
 
-- No `.github/` directory exists yet.
-- No `Dockerfile` exists yet.
-- No `.dockerignore` exists yet.
-- `.gitignore` already excludes `.env`, `*.db`, `*.log`, `portfolio_state.json`, `.venv/`,
-  caches, and `.claude/settings.local.json`. Mirror the spirit of `.gitignore` in
-  `.dockerignore` (but `.dockerignore` is a separate file with its own syntax).
-- Known pre-existing local quality-gate failures (do NOT fix here — report as follow-up):
-  - `ruff check .`: 26 errors (E501 line-too-long, F811 redefinition, I001 unsorted imports,
-    E402 module-level imports not at top), mostly in `scripts/`.
-  - `mypy bot/`: 17 errors (import-untyped for pandas/ccxt/yaml; assignment/attr-defined/
-    no-redef issues in `trade_logger.py`).
-- The Windows `.pytest_tmp` lockup issue documented in done.md is a local-only artifact and
-  does not affect Ubuntu CI runners.
+### `bot/core/portfolio.py` (1 ruff)
+- L86: error message line is 102 chars (limit 100). Reformat by breaking the f-string.
+
+### `bot/strategies/ensemble.py` (1 ruff)
+- L17: error message line is 122 chars. Reformat by breaking the f-string.
+
+### `scripts/*.py` (multiple ruff)
+- I001 unsorted imports -- run `ruff check . --fix`.
+- E402 module-level imports after `sys.path.insert(...)` -- add `# noqa: E402` per line.
+- E501 if any -- reformat.
+
+### Pandas / yaml / ccxt mypy (~10 errors)
+- pandas/yaml: stubs exist -- add `pandas-stubs` and `types-PyYAML` to `requirements-dev.txt`.
+- ccxt: no published stubs -- add `[mypy-ccxt]` and `[mypy-ccxt.async_support]` with
+  `ignore_missing_imports = True` in `mypy.ini`.
+- pandas_ta: include defensively (`[mypy-pandas_ta]` with `ignore_missing_imports = True`).
 
 ## Code Project Root
 
@@ -92,237 +91,149 @@ the registry push pipeline are out of scope here.
 
 `C:\Users\paolo\WORKSPACCIO\10_PROJECTS\trading-bot\workflow\tasks\`
 
-## Files Likely Involved
+## Files You MAY Modify (allow-list)
 
-- `.github/workflows/ci.yml` — new file
-- `Dockerfile` — new file
-- `.dockerignore` — new file
+Source files (existing):
+- `bot/persistence/trade_logger.py`
+- `bot/core/portfolio.py`
+- `bot/strategies/ensemble.py`
+- `main.py` (only if it has ruff/mypy errors; verify first via ruff/mypy output)
+- `scripts/backtest.py`
+- `scripts/backtest_run.py`
+- `scripts/download_history.py`
+- `scripts/optimize_ma.py`
+
+Config files:
+- `requirements-dev.txt` (add `pandas-stubs>=2.2.0`, `types-PyYAML>=6.0.0`)
+
+New files:
+- `mypy.ini` (create with the configuration described above)
+
+You MUST run `ruff check .` and `mypy bot/` FIRST and let the actual output drive
+which files you touch. Do not modify a file that no longer has an error.
+
+## Files You MUST NOT Modify
+
+- `tests/` (any file)
+- `bot/` (except the three files in the allow-list above)
+- `pytest.ini`, `ruff.toml`, `requirements.txt`, `config.yaml`
+- `.env`, `.env.example`, `.gitignore`, `.gitattributes`
+- `.github/workflows/ci.yml`, `Dockerfile`, `.dockerignore` (TASK-002 artifacts)
+- `feature.md`, `CLAUDE.md`, `docs/` (any file)
+- Anything under `workflow/`
+- Anything under `.claude/`
 
 ## Implementation Guidance
 
-### `.github/workflows/ci.yml`
+### `bot/persistence/trade_logger.py`
 
-Use this skeleton. Use stable action versions (`actions/checkout@v4`, `actions/setup-python@v5`,
-`docker/setup-buildx-action@v3`, `docker/build-push-action@v6`).
+**Fix 1: Remove the dead duplicate.** Delete the FIRST `log_order` definition (lines 46--95
+inclusive). Keep the SECOND one (the lower one with try/except logging). After the delete,
+the file should have exactly one `log_order` method.
 
-```yaml
-name: CI
+Verify by running `pytest tests/` -- any test that exercises `log_order` should still pass
+because tests have been hitting the SECOND definition (the active one) all along.
 
-on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+**Fix 2: db_path typing.** Refactor `__init__` to use a `str | Path` union. Recommended:
 
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt -r requirements-dev.txt
-      - name: Run pytest
-        run: python -m pytest
-
-  lint:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-      - name: Install ruff
-        run: pip install -r requirements-dev.txt
-      - name: Run ruff
-        run: ruff check .
-
-  type-check:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt -r requirements-dev.txt
-      - name: Run mypy
-        run: mypy bot/
-
-  docker-build:
-    runs-on: ubuntu-latest
-    needs: [test, lint, type-check]
-    steps:
-      - uses: actions/checkout@v4
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-      - name: Build image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: false
-          load: true
-          tags: trading-bot:ci-${{ github.sha }}
+```python
+def __init__(self, db_path: str = "trades.db") -> None:
+    self.db_path: str | Path
+    if db_path == ":memory:":
+        self.db_path = db_path
+    else:
+        resolved = Path(db_path).resolve()
+        if not os_path.exists(resolved.parent):
+            raise ValueError(
+                f"Database parent directory does not exist: {resolved.parent}"
+            )
+        self.db_path = resolved
+    self._connection: aiosqlite.Connection | None = None
 ```
 
-Decisions embedded in this design:
-- Parallel quality jobs for fast feedback and clear failure attribution.
-- `docker-build` depends on all three quality jobs (`needs:`); a failing quality gate
-  prevents image build.
-- `push: false`, `load: true` — build only, no registry push, image loaded into the runner's
-  local Docker so a future job could smoke-test it if needed.
-- Image tag uses `github.sha` for traceability — no `latest` tag in CI.
+Behavior preservation check:
+- `TradeLogger(":memory:")` -> `self.db_path == ":memory:"` (str). Same as before.
+- `TradeLogger("trades.db")` -> `self.db_path` is a resolved `Path`. Same as before.
+- Same ValueError raised with same message when parent directory is missing.
 
-### `Dockerfile`
+### `bot/core/portfolio.py` L86 E501
 
-```Dockerfile
-FROM python:3.12-slim
+Reformat by wrapping the f-string in parentheses across two lines. Do NOT change the
+message content.
 
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
+### `bot/strategies/ensemble.py` L17 E501
 
-WORKDIR /app
+Same: wrap the f-string. Do NOT change the message content.
 
-# Install runtime dependencies first to maximise layer cache reuse.
-COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+### `scripts/*.py` I001 + E402 + E501
 
-# Copy application sources (.dockerignore excludes the rest).
-COPY bot ./bot
-COPY scripts ./scripts
-COPY main.py ./main.py
-COPY config.yaml ./config.yaml
+1. Run `ruff check scripts/ --fix` to auto-fix I001.
+2. For each E402 line in a script that follows `sys.path.insert(...)`, append
+   `  # noqa: E402` to the import line. Do not move imports.
+3. For any remaining E501, reformat using parentheses/continuations.
 
-# Run as non-root.
-RUN useradd --create-home --uid 1000 trader && chown -R trader:trader /app
-USER trader
+### `requirements-dev.txt`
 
-CMD ["python", "main.py"]
+Append:
+```
+pandas-stubs>=2.2.0
+types-PyYAML>=6.0.0
 ```
 
-Notes:
-- `python:3.12-slim` is the canonical small base for Python 3.12.
-- `requirements-dev.txt` is intentionally NOT installed in the runtime image (CI uses it,
-  the deployed bot does not need pytest/ruff/mypy).
-- `config.yaml` is committed (placeholders only — no secrets). `.env` and credentials are
-  injected at deploy time and are excluded by `.dockerignore` and by `.gitignore`.
-- Entry point is `main.py`. If you find that `main.py` is not the correct entry, stop and
-  report it instead of guessing.
-- Do not add a HEALTHCHECK, ENTRYPOINT wrapper, or supervisor — keep the image minimal.
-
-### `.dockerignore`
-
+Then install them in the venv before re-running mypy:
 ```
-# Git
-.git
-.gitattributes
-.gitignore
+.venv/Scripts/python.exe -m pip install pandas-stubs>=2.2.0 types-PyYAML>=6.0.0
+```
 
-# Python caches and bytecode
-__pycache__/
-*.py[cod]
-*$py.class
-.mypy_cache/
-.ruff_cache/
-.pytest_cache/
-.pytest_cache*/
-.pytest_tmp/
-.pytest_tmp*/
-pytest_cache*/
-pytest_tmp*/
+### `mypy.ini` (new file)
 
-# Virtual environments
-.venv/
-venv/
-ENV/
+```ini
+[mypy]
+python_version = 3.12
 
-# Secrets and local config
-.env
-.env.*
-!.env.example
+[mypy-ccxt]
+ignore_missing_imports = True
 
-# Local databases and runtime state
-*.db
-*.sqlite
-*.sqlite3
-*.log
-app.stderr.log
-app.stdout.log
-portfolio_state.json
-/data/
+[mypy-ccxt.async_support]
+ignore_missing_imports = True
 
-# Tests and documentation (not needed at runtime)
-tests/
-docs/
-workflow/
-*.md
-
-# Editor / IDE
-.vscode/
-.idea/
-.DS_Store
-Thumbs.db
-
-# Claude/Codex local artifacts
-.claude/
-CLAUDE.local.md
-
-# CI metadata (already deployed via the runner, not needed in the image)
-.github/
+[mypy-pandas_ta]
+ignore_missing_imports = True
 ```
 
 ## Constraints
 
 - Work only on this task.
-- Implement only inside Code Project Root.
-- Do not modify `workflow/tasks/`, `workflow/memory/`, `feature.md`, `pending.md`,
-  `active.md`, `review-gate.md`, `done.md`, or any project memory file.
-- Do not modify `bot/`, `tests/`, `pytest.ini`, `ruff.toml`, `requirements.txt`,
-  `requirements-dev.txt`, `config.yaml`, or `main.py`.
-- Do not modify `.gitignore` (its current contents are already sufficient).
-- Do not touch `.env` or any secret.
-- Do not add registry credentials or any secret to CI.
-- Do not push the image to any registry.
-- Do not enable live trading. Do not modify the D011 readiness policy.
-- Do not perform broad refactors.
-- Do not delete files.
-- Do not change public APIs.
-- Do not fix the pre-existing 26 ruff + 17 mypy errors. Report them as a follow-up task.
-- Do not commit. Do not push to git.
+- Modify only files in the allow-list above.
+- Do not change runtime behavior anywhere.
+- Do not change test files.
+- Do not change error message text.
+- Do not introduce new runtime dependencies.
+- Do not commit. Do not push.
 - Report every changed file.
 - Report every command executed.
+- Report before/after error counts for ruff AND mypy.
 
 ## Required Checks
 
-1. After creating the three files, validate the workflow YAML and Dockerfile locally if
-   tools are available:
-   - `python -c "import yaml; yaml.safe_load(open('.github/workflows/ci.yml'))"` (always available).
-   - `docker build -t trading-bot:ci-local .` if Docker is available on the runner machine.
-   - If Docker is not available, state so explicitly — do NOT silently skip.
-2. Run `python scripts/validate.py` to ensure no regression to the local quality gates
-   from this task. Pre-existing ruff/mypy failures will persist — that is expected and
-   acceptable (they were present before TASK-002 started).
-3. If a check cannot be run, explain why. Do not suppress failures.
+1. **Before any fixes:** run `ruff check .` and `mypy bot/` and capture the exact baseline
+   (error count per tool). This is the "before" snapshot.
+2. **After all fixes:**
+   a. Run `pytest` -- must be 94/94 PASS. If anything fails, stop and report.
+   b. Run `ruff check .` -- must be 0 errors. If any remain, stop and report which.
+   c. Run `mypy bot/` -- must be 0 errors. If any remain, stop and report which.
+   d. Run `python scripts/validate.py` -- must exit 0.
+3. **Verify diff scope:** `git status --short` should show only files from the allow-list
+   (plus the new `mypy.ini`). If any other path appears, stop and report.
 
 ## Final Output Required
 
 Return compact output to `workflow/tasks/codex/codex-output.md`:
 
 - summary
-- files changed
-- commands run
-- test results (per gate)
-- risks
-- follow-up tasks (must include: "fix pre-existing 26 ruff + 17 mypy errors before
-  declaring CI green"; may include: "future T002 task — registry push + deployment runbook")
+- files changed (every one, with one-line description)
+- commands run (every one, with exit code)
+- test results: BEFORE/AFTER counts for pytest, ruff, mypy; final validate.py exit code
+- risks (any latent behavioral concerns, especially around the trade_logger refactor)
+- follow-up tasks (if any)
+- compliance confirmation (allow-list discipline, no commit, no push)

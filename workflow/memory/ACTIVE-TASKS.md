@@ -26,6 +26,25 @@ Next action: Write docs/deploy.md covering VPS setup, Docker Compose config, env
              injection, and live mode opt-in procedure.
 Blocker: none
 
+### T004 - Type-narrow pandas-stubs surfaced sites
+
+Memory Status: next-candidate
+Owner: user
+Source: TASK-003 REVIEW_PASSED follow-up (mypy.ini temporary suppressions)
+Scope: Properly type-narrow the two source sites that pandas-stubs surfaced as new mypy
+      errors after TASK-003 (they were outside the TASK-003 allow-list and resolved with
+      temporary per-module disable_error_code suppressions in mypy.ini):
+      - bot/core/backtester.py:37 -- `index + 1` where `index` is `Hashable` per pandas-stubs
+        iterrows typing. Narrow with explicit cast or refactor to a typed integer index.
+      - bot/strategies/llm_signal.py:240-241 -- `pd.to_numeric` on `Any | None`. Add explicit
+        not-None guard or cast.
+      After both source fixes pass mypy bot/, remove the two `[mypy-bot.core.backtester]`
+      and `[mypy-bot.strategies.llm_signal]` `disable_error_code` sections from mypy.ini.
+Acceptance: ruff 0 errors, mypy bot/ 0 errors, pytest 94/94 PASS, scripts/validate.py
+            exit 0.
+Next action: Claim as a new pending TASK-NNN cycle when the operator selects it.
+Blocker: none
+
 ## BLOCKED
 
 No blocked task registered.
@@ -35,6 +54,26 @@ No blocked task registered.
 No additional pending tasks.
 
 ## DONE
+
+### TASK-003 - Clear pre-existing ruff/mypy debt
+
+Status: done
+Owner: codex (executor); claude-code (orchestrator)
+Source: TASK-002 REVIEW_PASSED follow-up; feature.md NON_FUNCTIONAL_REQUIREMENTS (Maintainability)
+Pending Queue ID: TASK-003
+Scope: Cleared 26 ruff + 17 mypy errors via conformance-only changes. Modified
+      bot/persistence/trade_logger.py (dead duplicate log_order removed; db_path retyped
+      str | Path), bot/core/portfolio.py and bot/strategies/ensemble.py (E501 reformats),
+      main.py and scripts/*.py (I001 + E402 + E501), requirements-dev.txt (+pandas-stubs,
+      +types-PyYAML), and created mypy.ini with targeted ignore_missing_imports for
+      ccxt / ccxt.async_support / pandas_ta plus two per-module disable_error_code
+      sections for newly-surfaced out-of-scope errors.
+Review: REVIEW_PASSED — 25/25 checklist items — by feature-dev:code-reviewer at 2026-05-12.
+       mypy.ini decision judged ACCEPTABLE on all 5 sub-tests (narrowness, minimality,
+       no hidden TASK-003 errors, allow-list constraint forced this, follow-up concrete).
+Completed: 2026-05-12
+Next action: None. Follow-up tracked as T004 (Type-narrow pandas-stubs surfaced sites) in
+            NEXT.
 
 ### T001 - Define CI/CD pipeline
 

@@ -14,7 +14,10 @@ class EnsembleStrategy(Strategy):
             raise ValueError("strategies must be a list")
         for strategy in strategies:
             if not isinstance(strategy, Strategy):
-                raise ValueError(f"Each element in strategies must be a Strategy instance, got {type(strategy).__name__}")
+                raise ValueError(
+                    "Each element in strategies must be a Strategy instance, got "
+                    f"{type(strategy).__name__}"
+                )
         if not isinstance(min_agreement, (int, float)) or not (0 < min_agreement <= 1):
             raise ValueError("min_agreement must be a float between 0 and 1")
 
