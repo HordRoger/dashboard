@@ -15,16 +15,6 @@ No active task registered.
 
 ## NEXT
 
-### T001 - Define CI/CD pipeline
-
-Memory Status: next-candidate
-Owner: user
-Source: feature.md (CONSTRAINTS, NON_FUNCTIONAL_REQUIREMENTS)
-Scope: Select CI runner (GitHub Actions or equivalent). Define test, lint, type-check pipeline.
-      Pipeline must produce a Docker image as primary artifact (D009).
-Next action: Create .github/workflows/ or equivalent. Decide CI runner.
-Blocker: none
-
 ### T002 - Define deployment runbook
 
 Memory Status: next-candidate
@@ -45,6 +35,21 @@ No blocked task registered.
 No additional pending tasks.
 
 ## DONE
+
+### T001 - Define CI/CD pipeline
+
+Status: done
+Owner: codex (executor); claude-code (orchestrator)
+Source: feature.md (CONSTRAINTS, NON_FUNCTIONAL_REQUIREMENTS); D009; D011 Gate 4
+Pending Queue ID: TASK-002
+Scope: GitHub Actions workflow with parallel test/lint/type-check jobs feeding a
+      docker-build job (push: false). Created .github/workflows/ci.yml, Dockerfile,
+      .dockerignore. No registry push, no deploy, no live-trading enablement.
+Review: REVIEW_PASSED — 21/21 checklist items — by feature-dev:code-reviewer at 2026-05-12.
+Completed: 2026-05-12
+Next action: None. Follow-ups (separate tasks): fix pre-existing 26 ruff + 17 mypy errors
+            before declaring CI green; T002 deployment runbook (docs/deploy.md); future
+            registry-push workflow (out of scope).
 
 ### T003 - Define performance thresholds
 

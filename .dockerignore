@@ -1,0 +1,56 @@
+# Git
+.git
+.gitattributes
+.gitignore
+
+# Python caches and bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.pytest_cache*/
+.pytest_tmp/
+.pytest_tmp*/
+pytest_cache*/
+pytest_tmp*/
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+
+# Local databases and runtime state
+*.db
+*.sqlite
+*.sqlite3
+*.log
+app.stderr.log
+app.stdout.log
+portfolio_state.json
+/data/
+
+# Tests and documentation (not needed at runtime)
+tests/
+docs/
+workflow/
+*.md
+
+# Editor / IDE
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Claude/Codex local artifacts
+.claude/
+CLAUDE.local.md
+
+# CI metadata (already deployed via the runner, not needed in the image)
+.github/
