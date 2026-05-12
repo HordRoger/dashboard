@@ -7,7 +7,7 @@ primary operating modes. Live trading is available but requires deliberate opt-i
 
 ## CURRENT_PHASE
 
-baseline — core modules complete, documentation migrated, no CI/CD, no deployment runbook.
+baseline -- core modules complete, CI/Docker pipeline added, deployment runbook missing.
 
 ## CURRENT_STACK
 
@@ -35,13 +35,14 @@ Two backtester classes:
 
 ## LAST_KNOWN_STATUS
 
-Core modules complete with 18 test files (~1,786 lines). Documentation populated from source
-(feature.md, docs/architecture.md, docs/setup.md, workflow/memory). Single baseline git commit.
+T001 (CI/CD pipeline) completed and committed in 00ffd12. CI/Docker files added:
+.github/workflows/ci.yml, Dockerfile, .dockerignore. Pre-existing 26 ruff + 17 mypy
+errors will fail the new CI on first run until cleared.
 
 ## ACTIVE_AREA
 
-Architecture and policy decisions complete (D009-D011). Ready for T001 (CI/CD) and T002
-(deployment runbook) implementation. No active task claimed.
+T001 done and committed. T002 (deployment runbook) is the next candidate. Ruff/mypy
+cleanup is recommended before expecting CI green. No active task claimed.
 
 ## BLOCKERS
 
@@ -49,7 +50,7 @@ None. All open questions resolved (D009, D010, D011, 2026-05-12).
 
 ## RECENTLY_UNBLOCKED
 
-- T001 (CI/CD pipeline): unblocked by D009 (2026-05-12).
+- T001 (CI/CD pipeline): completed and committed in 00ffd12 (2026-05-12).
 - T002 (deployment runbook): unblocked by D009 (2026-05-12).
 - T003 (performance thresholds): resolved by D010 + D011 (2026-05-12).
 

@@ -48,3 +48,25 @@ Files:
 Next:
 - T001 and T002 are available as next candidates.
 - Live trading remains disabled until readiness gates pass and explicit operator approval is recorded.
+
+### 2026-05-12 - T001 CI/CD pipeline implemented and committed
+
+Summary:
+- Executed full agentic cycle for T001 (Architect -> Codex Runner -> Review -> finalize -> commit).
+- Created .github/workflows/ci.yml, Dockerfile, .dockerignore.
+- Reviewer: feature-dev:code-reviewer - 21/21 PASS.
+- Committed in 00ffd12 ("feat: aggiunge pipeline ci e immagine docker").
+- Pre-existing 26 ruff + 17 mypy errors will block CI green until cleared.
+
+Files:
+- .github/workflows/ci.yml
+- Dockerfile
+- .dockerignore
+- workflow/memory/ACTIVE-TASKS.md
+- workflow/tasks/pending.md
+- workflow/tasks/done.md
+- workflow/tasks/codex/current-codex-prompt.md
+- workflow/tasks/codex/codex-output.md
+
+Next:
+- Clear ruff/mypy debt OR claim T002 deployment runbook.
