@@ -1,4 +1,4 @@
-# Project Memory Index
+﻿# Project Memory Index
 
 ## CLAUDE_LOAD_HINT
 
@@ -50,11 +50,11 @@ Load this file before reading project memory.
 
 ## HUMAN_NAVIGATION
 
-- [[feature.md|Project Specification]]
-- [[docs/architecture.md|Architecture]]
-- [[docs/setup.md|Setup Guide]]
-- [[workflow/memory/PROJECT-STATE.md|Project State]]
-- [[workflow/memory/ACTIVE-TASKS.md|Active Tasks]]
-- [[workflow/memory/DECISIONS.md|Decisions]]
-- [[workflow/memory/PROJECT-LEXICON.md|Project Lexicon]]
-- [[workflow/memory/SESSION-LOG.md|Session Log]]
+- Project Specification
+- Architecture
+- Setup Guide
+- Project State
+- Active Tasks
+- Decisions
+- Project Lexicon
+- Session Log

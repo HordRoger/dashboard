@@ -1,4 +1,4 @@
-# Project Specification
+﻿# Project Specification
 
 ## PURPOSE
 
@@ -266,9 +266,9 @@ None. All open questions resolved (Q6: D009, Q7: D010, Q8: D011, 2026-05-12).
 
 ## LINKS
 
-- [[docs/architecture.md|Architecture]]
-- [[docs/setup.md|Setup Guide]]
-- [[workflow/memory/PROJECT-STATE.md|Project State]]
-- [[workflow/memory/ACTIVE-TASKS.md|Active Tasks]]
-- [[workflow/memory/DECISIONS.md|Decisions]]
-- [[workflow/memory/PROJECT-LEXICON.md|Project Lexicon]]
+- Architecture
+- Setup Guide
+- Project State
+- Active Tasks
+- Decisions
+- Project Lexicon

@@ -1,4 +1,4 @@
-# Setup Guide
+﻿# Setup Guide
 
 ## Warning
 
@@ -177,7 +177,7 @@ mypy bot/
 
 ## LINKS
 
-- [[feature.md|Project Specification]]
-- [[docs/architecture.md|Architecture]]
-- [[workflow/memory/PROJECT-STATE.md|Project State]]
-- [[workflow/memory/ACTIVE-TASKS.md|Active Tasks]]
+- Project Specification
+- Architecture
+- Project State
+- Active Tasks

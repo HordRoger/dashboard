@@ -1,4 +1,4 @@
-# Project Decisions
+﻿# Project Decisions
 
 ## DECISION_FORMAT
 
@@ -123,7 +123,7 @@ Consequences:
 
 Links:
 - bot/strategies/llm_signal.py
-- [[feature.md|Project Specification]] F007
+- Project Specification F007
 
 ---
 
@@ -378,6 +378,6 @@ Links:
 
 ## LINKS
 
-- [[feature.md|Project Specification]]
-- [[docs/architecture.md|Architecture]]
-- [[workflow/memory/PROJECT-STATE.md|Project State]]
+- Project Specification
+- Architecture
+- Project State

@@ -1,4 +1,4 @@
-# Architecture
+﻿# Architecture
 
 ## Overview
 
@@ -217,8 +217,8 @@ for live validation.
 
 ## LINKS
 
-- [[feature.md|Project Specification]]
-- [[docs/setup.md|Setup Guide]]
-- [[workflow/memory/PROJECT-STATE.md|Project State]]
-- [[workflow/memory/DECISIONS.md|Decisions]]
-- [[workflow/memory/PROJECT-LEXICON.md|Project Lexicon]]
+- Project Specification
+- Setup Guide
+- Project State
+- Decisions
+- Project Lexicon

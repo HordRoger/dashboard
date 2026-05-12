@@ -1,4 +1,4 @@
-# Active Tasks
+﻿# Active Tasks
 
 ## SECTION_SEMANTICS
 
@@ -124,6 +124,6 @@ Blocker: blocker if any
 
 ## LINKS
 
-- [[workflow/memory/PROJECT-STATE.md|Project State]]
-- [[feature.md|Project Specification]]
-- [[docs/setup.md|Setup Guide]]
+- Project State
+- Project Specification
+- Setup Guide

@@ -1,4 +1,4 @@
-# Project State
+﻿# Project State
 
 ## CURRENT_OBJECTIVE
 
@@ -65,8 +65,8 @@ None. All open questions resolved (D009, D010, D011, 2026-05-12).
 
 ## LINKS
 
-- [[feature.md|Project Specification]]
-- [[docs/architecture.md|Architecture]]
-- [[docs/setup.md|Setup Guide]]
-- [[workflow/memory/ACTIVE-TASKS.md|Active Tasks]]
-- [[workflow/memory/DECISIONS.md|Decisions]]
+- Project Specification
+- Architecture
+- Setup Guide
+- Active Tasks
+- Decisions

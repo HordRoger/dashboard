@@ -1,4 +1,4 @@
-# Project Lexicon
+﻿# Project Lexicon
 
 ## CANONICAL_TERMS
 
@@ -53,7 +53,7 @@
 
 ## LINKS
 
-- [[feature.md|Project Specification]]
-- [[docs/architecture.md|Architecture]]
-- [[docs/setup.md|Setup Guide]]
-- [[workflow/memory/DECISIONS.md|Decisions]]
+- Project Specification
+- Architecture
+- Setup Guide
+- Decisions
