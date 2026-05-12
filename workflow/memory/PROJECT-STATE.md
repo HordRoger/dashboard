@@ -40,13 +40,18 @@ Core modules complete with 18 test files (~1,786 lines). Documentation populated
 
 ## ACTIVE_AREA
 
-Documentation complete. No active implementation task.
+Architecture and policy decisions complete (D009-D011). Ready for T001 (CI/CD) and T002
+(deployment runbook) implementation. No active task claimed.
 
 ## BLOCKERS
 
-- No CI/CD pipeline defined (T001).
-- No deployment runbook — live trading deployment target is unspecified (Q6, T002).
-- Accepted performance thresholds not defined (Q7, Q8, T003).
+None. All open questions resolved (D009, D010, D011, 2026-05-12).
+
+## RECENTLY_UNBLOCKED
+
+- T001 (CI/CD pipeline): unblocked by D009 (2026-05-12).
+- T002 (deployment runbook): unblocked by D009 (2026-05-12).
+- T003 (performance thresholds): resolved by D010 + D011 (2026-05-12).
 
 ## OPERATIONAL_RULES
 

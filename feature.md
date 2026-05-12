@@ -225,8 +225,13 @@ Reliability:
 - aiosqlite operations are async-safe.
 
 Performance:
-- Accepted performance thresholds for live deployment: OPEN — not defined in source.
-- Sharpe ratio and drawdown targets: OPEN — not defined in source.
+- Live trading readiness: defined 5-gate checklist (D011). Operator judgment alone is insufficient.
+- Minimum annualized Sharpe ratio: >= 1.0, net of fees and costs, from strategy equity curve (D010, D011 Gate 1).
+- Maximum drawdown: <= 20% from peak, from strategy equity curve (D011 Gate 1).
+- ResearchBacktester is the canonical measurement instrument for all performance metrics.
+- At least 30 consecutive days of paper trading required (D011 Gate 2).
+- All five readiness gates (backtest, paper trading, risk, operations, manual approval) must
+  pass before live mode is enabled. See D011 for complete policy.
 
 Maintainability:
 - ruff enforces style (E, F, W, I rules, line length 100, target py312).
@@ -250,16 +255,14 @@ Maintainability:
 - Portfolio rebalancing across multiple assets
 - Order book or Level 2 data strategies
 - Web dashboard or REST API
-- Cloud deployment runbook (OPEN — not defined)
+- Provider-specific cloud deployment automation (generic Docker/Compose runbook for Ubuntu VPS
+  is in scope via T002 and D009; provider-specific automation is out of scope unless added
+  by a future accepted decision)
 - Automated live deployment pipeline
 
 ## OPEN_QUESTIONS
 
-- Q6: Deployment target for live trading (VPS, Docker, cloud function) — not defined in source.
-- Q7: Accepted minimum performance thresholds (Sharpe ratio, max drawdown) for live deployment
-  — not defined in source.
-- Q8: Live trading readiness policy — when is the bot considered production-safe? No acceptance
-  criteria found in source.
+None. All open questions resolved (Q6: D009, Q7: D010, Q8: D011, 2026-05-12).
 
 ## LINKS
 

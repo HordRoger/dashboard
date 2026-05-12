@@ -21,26 +21,20 @@ Memory Status: next-candidate
 Owner: user
 Source: feature.md (CONSTRAINTS, NON_FUNCTIONAL_REQUIREMENTS)
 Scope: Select CI runner (GitHub Actions or equivalent). Define test, lint, type-check pipeline.
-Next action: Create .github/workflows/ or equivalent. Decide runner.
-Blocker: Deployment target not decided (Q6).
+      Pipeline must produce a Docker image as primary artifact (D009).
+Next action: Create .github/workflows/ or equivalent. Decide CI runner.
+Blocker: none
 
 ### T002 - Define deployment runbook
 
 Memory Status: next-candidate
 Owner: user
 Source: feature.md OPEN_QUESTIONS Q6
-Scope: Document how to run the bot in production (VPS, Docker, or other).
-Next action: Decide deployment target, then write docs/deploy.md.
-Blocker: Q6 unanswered.
-
-### T003 - Define performance thresholds
-
-Memory Status: next-candidate
-Owner: user
-Source: feature.md OPEN_QUESTIONS Q7, Q8
-Scope: Set minimum Sharpe ratio and max drawdown targets for live trading readiness.
-Next action: Define acceptance criteria and add to feature.md F009 and NON_FUNCTIONAL_REQUIREMENTS.
-Blocker: Q7, Q8 unanswered.
+Scope: Document how to run the bot on an Ubuntu VPS using Docker or Docker Compose (D009).
+      Target: docs/deploy.md.
+Next action: Write docs/deploy.md covering VPS setup, Docker Compose config, env var
+             injection, and live mode opt-in procedure.
+Blocker: none
 
 ## BLOCKED
 
@@ -51,6 +45,16 @@ No blocked task registered.
 No additional pending tasks.
 
 ## DONE
+
+### T003 - Define performance thresholds
+
+Status: done
+Owner: user
+Source: feature.md OPEN_QUESTIONS Q7, Q8
+Scope: Sharpe >= 1.0 annualized net (D010). Full live readiness policy defined as 5-gate
+       checklist: backtest, paper trading, risk, operations, manual approval (D011).
+Completed: 2026-05-12
+Next action: None.
 
 ### T000 - Documentation and memory migration
 

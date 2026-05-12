@@ -247,6 +247,135 @@ Links:
 - bot/strategies/domain.py
 - scripts/optimize_ma.py
 
+---
+
+### D009 - Docker on Ubuntu VPS as deployment target
+
+Date: 2026-05-12
+Status: accepted
+
+Context:
+Live trading requires a persistent long-lived service process. The deployment target was
+undefined (Q6). T001 (CI/CD pipeline) and T002 (deployment runbook) could not be
+specified without knowing the target environment.
+
+Decision:
+Deploy the trading bot as a Docker container (or Docker Compose service) on a generic
+Ubuntu VPS. Configuration is injected via environment variables at runtime. API keys are
+never committed and are always injected through the runtime environment. Live trading mode
+remains disabled in deployment automation until Q7 and Q8 performance thresholds are
+defined and accepted.
+
+Consequences:
+- T001 and T002 are unblocked.
+- Deployment is not tied to a provider-specific platform.
+- Docker Compose is the preferred orchestration primitive for this project.
+- Any CI/CD pipeline must produce a Docker image as its primary artifact.
+- Live mode requires explicit operator opt-in after Q7 and Q8 are resolved.
+
+Links:
+- workflow/memory/ACTIVE-TASKS.md (T001, T002)
+- feature.md F002
+- feature.md CONSTRAINTS
+
+---
+
+### D010 - Minimum annualized Sharpe ratio >= 1.0 required for live trading readiness
+
+Date: 2026-05-12
+Status: accepted
+
+Context:
+No performance threshold existed to gate live trading readiness (Q7). Without a minimum
+Sharpe ratio, the bot had no quantitative criteria for transitioning from paper or testnet
+to live mode.
+
+Decision:
+The minimum annualized Sharpe ratio required before live trading is enabled is >= 1.0.
+Measurement rules:
+- Sharpe must be annualized.
+- Calculation must use net returns after fees and estimated trading costs.
+- Calculation must use the strategy equity curve, not raw asset returns.
+- Backtest-only Sharpe is insufficient to enable live trading.
+- If Sharpe is below 1.0, unavailable, invalid, or based on insufficient data,
+  live trading remains disabled.
+- This threshold is one readiness gate only. The complete live readiness policy
+  is defined by Q8 (see T003).
+
+Consequences:
+- Q7 is resolved.
+- T003 required Q8 at the time of D010; same-day D011 completed the full live trading readiness policy.
+- feature.md NON_FUNCTIONAL_REQUIREMENTS Performance section updated.
+- ResearchBacktester net Sharpe output is the canonical measurement instrument.
+
+Links:
+- workflow/memory/ACTIVE-TASKS.md (T003)
+- feature.md NON_FUNCTIONAL_REQUIREMENTS (Performance)
+- bot/core/research_backtester.py
+
+---
+
+### D011 - Live trading readiness is a defined 5-gate checklist
+
+Date: 2026-05-12
+Status: accepted
+
+Context:
+No policy existed for when the bot may transition from paper or testnet to live trading.
+Operator judgment alone is insufficient. Q8 required a structured checklist.
+
+Decision:
+Live trading is disabled unless all five readiness gates pass. No gate may be skipped.
+If any metric is unavailable, invalid, or based on insufficient data, live trading remains
+disabled. If paper trading behavior diverges from backtest assumptions, live trading remains
+disabled until reviewed.
+
+Gate 1 - Backtest:
+- Annualized Sharpe ratio >= 1.0 (D010).
+- Max drawdown <= 20%.
+- Returns are net of fees and estimated trading costs.
+- Metrics are computed from the strategy equity curve.
+- ResearchBacktester is the canonical measurement instrument.
+
+Gate 2 - Paper trading:
+- At least 30 consecutive days of paper trading.
+- No critical runtime errors.
+- No risk-manager bypass.
+- No unhandled order execution failures.
+- Live and paper exchange implementations remain substitutable through the Exchange ABC.
+
+Gate 3 - Risk:
+- RiskManager remains mandatory before every order.
+- Live mode enforces max position size, max daily loss, and max drawdown constraints.
+- Any failed risk check drops the order immediately. No queuing or retrying.
+
+Gate 4 - Operations:
+- Deployment target is Docker or Docker Compose on Ubuntu VPS (D009).
+- API keys are provided only through runtime environment variables.
+- CI/CD pipeline passes tests before deployment.
+- Deployment runbook exists and documents start, stop, update, rollback, logging,
+  and emergency shutdown procedures.
+
+Gate 5 - Manual approval:
+- Live trading requires explicit operator approval.
+- Approval must be recorded in project memory before enabling live mode.
+- Backtest-only results are never sufficient to enable live mode.
+
+Consequences:
+- Q8 is resolved. T003 is done.
+- Live trading cannot be enabled until all five gates pass.
+- CI/CD (T001) and deployment runbook (T002) are required to satisfy Gate 4.
+- Paper trading run of >= 30 days must be recorded before live mode.
+- Operator approval must be recorded in project memory (SESSION-LOG or DECISIONS.md).
+
+Links:
+- workflow/memory/ACTIVE-TASKS.md (T001, T002, T003)
+- feature.md NON_FUNCTIONAL_REQUIREMENTS (Performance)
+- feature.md F002
+- feature.md F009
+- bot/core/research_backtester.py
+- bot/risk/risk_manager.py
+
 ## LINKS
 
 - [[feature.md|Project Specification]]
