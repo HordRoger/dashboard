@@ -31,7 +31,7 @@ NON_FUNCTIONAL_REQUIREMENTS (Maintainability)
 
 ## Source File
 
-`D:\WORKSPACCIO\10_PROJECTS\trading-bot\feature.md`
+`C:\Users\paolo\WORKSPACCIO\10_PROJECTS\trading-bot\feature.md`
 
 ## Architecture Context
 
@@ -52,11 +52,11 @@ All three tools are already installed in the venv. No new dependencies needed.
 
 ## Code Project Root
 
-`D:\WORKSPACCIO\10_PROJECTS\trading-bot\`
+`C:\Users\paolo\WORKSPACCIO\10_PROJECTS\trading-bot\`
 
 ## Workflow Root
 
-`D:\WORKSPACCIO\10_PROJECTS\trading-bot\workflow\tasks\`
+`C:\Users\paolo\WORKSPACCIO\10_PROJECTS\trading-bot\workflow\tasks\`
 
 ## Files Likely Involved
 
