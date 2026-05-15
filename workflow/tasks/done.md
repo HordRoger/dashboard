@@ -177,3 +177,46 @@ Reviewer Notes:
   - TASK-004 has NO follow-up items. The TASK-003 required follow-up is now fully resolved.
 No Follow-up Tasks: TASK-003 mypy.ini debt is fully closed.
 Commit decision: DEFERRED — operator did not explicitly request commit for T004 cycle. Awaiting operator command to commit cycle.
+
+## TASK-005 -- CODEX_DONE -- 2026-05-16
+
+State: CODEX_DONE
+Source Feature: T002 (ACTIVE-TASKS.md NEXT) -- D009, D011 Gate 4
+Owner: codex (general-purpose agent)
+Files Changed: docs/deploy.md (new, 147 lines)
+Commands Run:
+  - Test-Path docs/deploy.md (confirmed not pre-existing)
+  - Write docs/deploy.md
+  - git status --short (only docs/deploy.md as ?? untracked)
+Test Results: N/A -- documentation only, no code changes
+Compliance: only docs/deploy.md created; no existing file modified; no commit; no push
+Gate: LOCKED_BY_REVIEW
+
+## TASK-005 -- REVIEW_PASSED -- 2026-05-16
+
+Decision: PASS
+Reviewer: claude-code (orchestrator)
+Checklist: 14/14 items passed
+Files Reviewed: docs/deploy.md (147 lines)
+Scope Control: PASS -- only docs/deploy.md created; git status confirms no existing file modified.
+Content Completeness: PASS -- all 12 required sections present: Warning, Prerequisites,
+  Clone and Configure, Environment Variables (table), docker-compose.yml (full yaml block),
+  Start, Stop, Update, Rollback, Logging, Emergency Shutdown, Live Mode Opt-In.
+D011 Gate 4 Compliance: PASS -- start, stop, update, rollback, logging, and emergency
+  shutdown all documented with explicit commands.
+D011 Gate 5 Compliance: PASS -- live mode opt-in is a 9-step numbered procedure with bold
+  warning; operator approval in project memory required before restart; backtest-only
+  explicitly insufficient; all five D011 gates enumerated in step 1.
+Security: PASS -- no secrets committed; .env gitignored warning present; Binance IP
+  whitelisting + spot-only + no-withdrawal in live opt-in; no live trading enablement.
+Style: PASS -- matches setup.md: Warning block at top, ATX ## headers, fenced code blocks
+  with language hints (bash/yaml/env), table with |---|, plain ASCII, no BOM.
+Reviewer Notes:
+  - docker-compose.yml uses bind mounts (./trades.db, ./portfolio_state.json) rather than
+    named volumes -- correct choice for operator visibility of persistent state files.
+  - config.yaml override note (env vars take priority) correctly documented.
+  - D011 Gate 4 (Operations) is now satisfied at documentation level.
+  - Remaining D011 gates before live mode: Gate 1 (backtest Sharpe >= 1.0), Gate 2
+    (>= 30 days paper run), Gate 5 (operator approval recorded in project memory).
+No Follow-up Tasks: T002 fully satisfied.
+Commit decision: DEFERRED -- awaiting operator commit command.

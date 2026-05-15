@@ -1,4 +1,4 @@
-﻿# Project Specification
+# Project Specification
 
 ## PURPOSE
 
@@ -41,7 +41,7 @@ External services:
 
 ## FEATURES
 
-### F001 — Paper trading
+### F001 - Paper trading
 
 Status: implemented
 
@@ -56,10 +56,10 @@ Acceptance criteria:
 - Portfolio state is saved after each cycle and reloadable on restart.
 - RiskManager constraints are enforced identically to live mode.
 
-### F002 — Live trading (Binance spot)
+### F002 - Live trading (Binance spot)
 
 Status: implemented
-Risk: HIGH — requires real API keys and explicit mode: live in config.yaml.
+Risk: HIGH - requires real API keys and explicit mode: live in config.yaml.
 
 Description:
 Executes real buy/sell orders on Binance spot markets via ccxt. Testnet mode is
@@ -73,14 +73,14 @@ Acceptance criteria:
   every order.
 - Retry logic with exponential backoff on transient exchange errors (3 attempts, 2s base).
 
-### F003 — Standard backtesting
+### F003 - Standard backtesting
 
 Status: implemented
 
 Description:
 Historical simulation of a strategy over OHLCV candles. Two entry points:
-- scripts/backtest.py — loads candles from CSV, supports all four strategies.
-- scripts/backtest_run.py — fetches live OHLCV from Binance via PaperExchange,
+- scripts/backtest.py - loads candles from CSV, supports all four strategies.
+- scripts/backtest_run.py - fetches live OHLCV from Binance via PaperExchange,
   supports ma and llm strategies.
 
 Reports: total return %, Sharpe ratio (annualized per timeframe), max drawdown %,
@@ -91,7 +91,7 @@ Acceptance criteria:
 - Equity curve recorded per candle.
 - Sharpe ratio annualized using timeframe_to_periods_per_year().
 
-### F004 — Research backtesting
+### F004 - Research backtesting
 
 Status: implemented
 
@@ -113,7 +113,7 @@ Acceptance criteria:
 - Fill price for sells: close * (1 - slippage_bps / 10_000).
 - Turnover ratio = total traded notional / mean equity.
 
-### F005 — Strategy: MA crossover
+### F005 - Strategy: MA crossover
 
 Status: implemented
 
@@ -124,7 +124,7 @@ and slow_period (fast must be < slow).
 
 Default config: fast_period=12, slow_period=20.
 
-### F006 — Strategy: Mean reversion (Bollinger Bands + RSI)
+### F006 - Strategy: Mean reversion (Bollinger Bands + RSI)
 
 Status: implemented
 
@@ -135,7 +135,7 @@ Signal confidence is proportional to distance from the band.
 
 Default config: BB period=20, std=2, RSI period=14, oversold=30, overbought=70.
 
-### F007 — Strategy: LLM signal (experimental)
+### F007 - Strategy: LLM signal (experimental)
 
 Status: experimental
 
@@ -152,7 +152,7 @@ When used in backtest: each candle triggers one Ollama call. Use --limit low.
 
 Default config: model=qwen2.5:7b-instruct, lookback=10, temperature=0.1.
 
-### F008 — Strategy: Ensemble (majority vote)
+### F008 - Strategy: Ensemble (majority vote)
 
 Status: implemented
 
@@ -164,13 +164,13 @@ Sub-strategies are specified as a list in config.yaml.
 
 Default config: min_agreement=0.6.
 
-### F009 — Risk management
+### F009 - Risk management
 
 Status: implemented
 
 Description:
 RiskManager enforces hard limits before every order. Acts as a mandatory gate inside
-TradingEngine. Orders that fail are dropped — they are not queued or retried.
+TradingEngine. Orders that fail are dropped - they are not queued or retried.
 Strategies cannot bypass the risk manager.
 
 Limits (configured in config.yaml under live_trading):
@@ -181,7 +181,7 @@ Limits (configured in config.yaml under live_trading):
 | Max daily loss | max_daily_loss_pct | 1% of portfolio value |
 | Max drawdown from peak | max_drawdown_pct | 5% of portfolio value |
 
-### F010 — Trade persistence
+### F010 - Trade persistence
 
 Status: implemented
 
@@ -190,7 +190,7 @@ All executed trades are written to trades.db (SQLite via aiosqlite). Records inc
 timestamp, side, amount, price, cost, signal, portfolio snapshot, and P&L.
 Supports in-memory DB for tests.
 
-### F011 — Telegram notifications
+### F011 - Telegram notifications
 
 Status: implemented (optional)
 
@@ -198,16 +198,16 @@ Description:
 Sends trade alerts via Telegram Bot API after each executed order. Disabled by default.
 Configured via telegram section in config.yaml and credentials in .env.
 
-### F012 — MA parameter grid search
+### F012 - MA parameter grid search
 
 Status: implemented
 
 Description:
 Grid search over EMA fast/slow period combinations for MACrossoverStrategy. Fetches
 live OHLCV from Binance via PaperExchange. Ranks results by Sharpe ratio descending.
-Outputs ASCII table to stdout only — no file is written.
+Outputs ASCII table to stdout only - no file is written.
 
-Grid: fast ∈ {5, 7, 9, 12, 15, 20}, slow ∈ {20, 25, 30, 40, 50, 60}.
+Grid: fast  in  {5, 7, 9, 12, 15, 20}, slow  in  {20, 25, 30, 40, 50, 60}.
 Skips combinations where fast >= slow.
 
 ## NON_FUNCTIONAL_REQUIREMENTS
@@ -242,7 +242,7 @@ Maintainability:
 
 - Live trading requires explicit opt-in: mode: live in config.yaml AND real API keys.
 - The bot trades one symbol at a time (single exchange, single asset pair per run).
-- LLM strategy requires a locally running Ollama instance — no external LLM API.
+- LLM strategy requires a locally running Ollama instance - no external LLM API.
 - No multi-exchange support.
 - No portfolio rebalancing across multiple assets.
 - No web UI.

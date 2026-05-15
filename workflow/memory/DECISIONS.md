@@ -1,24 +1,4 @@
-﻿# Project Decisions
-
-## DECISION_FORMAT
-
-### D000 - Decision title
-
-Date: YYYY-MM-DD
-Status: proposed | accepted | deprecated | superseded
-
-Context:
-Explain the context.
-
-Decision:
-State the decision.
-
-Consequences:
-- Positive consequence
-- Negative consequence
-
-Links:
-- Related files or tasks
+# Project Decisions
 
 ## ACCEPTED_DECISIONS
 
@@ -80,7 +60,7 @@ Date: 2026-05-10
 Status: accepted
 
 Context:
-Exchange API calls and database writes are I/O-bound. Blocking calls would stall the
+Exchange API calls and database writes are I/O-bound. Blocking calls stall the
 trading loop during network delays.
 
 Decision:
@@ -188,7 +168,7 @@ Status: accepted
 
 Context:
 Paper trading must reflect real market conditions to be meaningful for strategy
-validation. Using synthetic or fixed prices would make paper results unreliable.
+validation. Using synthetic or fixed prices makes paper results unreliable.
 
 Decision:
 PaperExchange fetches real OHLCV from Binance via ccxt public API (no authentication
@@ -212,7 +192,7 @@ Date: 2026-05-10
 Status: accepted
 
 Context:
-Two levels of backtest fidelity are needed: quick simulation for parameter exploration,
+Two levels of backtest fidelity are needed: quick simulation for parameter search,
 and cost-aware analysis for research-grade evaluation.
 
 Decision:
@@ -256,7 +236,7 @@ Status: accepted
 
 Context:
 Live trading requires a persistent long-lived service process. The deployment target was
-undefined (Q6). T001 (CI/CD pipeline) and T002 (deployment runbook) could not be
+undefined (Q6). T001 (CI/CD pipeline) and T002 (deployment runbook) were not
 specified without knowing the target environment.
 
 Decision:
@@ -375,9 +355,3 @@ Links:
 - feature.md F009
 - bot/core/research_backtester.py
 - bot/risk/risk_manager.py
-
-## LINKS
-
-- Project Specification
-- Architecture
-- Project State

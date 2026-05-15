@@ -1,4 +1,4 @@
-﻿# Project State
+# Project State
 
 ## CURRENT_OBJECTIVE
 
@@ -17,14 +17,14 @@ PyYAML, pytest, ruff, mypy.
 ## CURRENT_ARCHITECTURE
 
 Async layered:
-- config: config.yaml + .env → pydantic AppSettings (env vars > .env > YAML)
+- config: config.yaml + .env -> pydantic AppSettings (env vars > .env > YAML)
 - engine: TradingEngine async loop (bot/core/engine.py)
 - exchanges: PaperExchange | BinanceExchange via Exchange ABC
 - strategies: MACrossover | MeanReversion | LLMSignal [experimental] | Ensemble via Strategy ABC
 - indicators: EMA, RSI, MACD, Bollinger Bands (bot/indicators/technical.py)
-- portfolio: Portfolio dataclass — cash + positions, serialized to portfolio_state.json
-- risk: RiskManager — mandatory order gate (max_position_pct, max_daily_loss_pct, max_drawdown_pct)
-- persistence: TradeLogger → trades.db via aiosqlite
+- portfolio: Portfolio dataclass - cash + positions, serialized to portfolio_state.json
+- risk: RiskManager - mandatory order gate (max_position_pct, max_daily_loss_pct, max_drawdown_pct)
+- persistence: TradeLogger -> trades.db via aiosqlite
 - notifications: TelegramNotifier (optional)
 
 Backtest path is separate from live path. See docs/architecture.md.
@@ -35,14 +35,17 @@ Two backtester classes:
 
 ## LAST_KNOWN_STATUS
 
-T001 (CI/CD pipeline) completed and committed in 00ffd12. CI/Docker files added:
-.github/workflows/ci.yml, Dockerfile, .dockerignore. Pre-existing 26 ruff + 17 mypy
-errors will fail the new CI on first run until cleared.
+T002 (deployment runbook) completed at 2026-05-16. docs/deploy.md created (147 lines).
+D011 Gate 4 (Operations) satisfied. CI/Docker/runbook all in place.
+TASK-003 and TASK-004 cleared ruff/mypy debt (CI should reach green on next run).
+All commits from previous cycles (TASK-001..TASK-004) are in the repo; docs/deploy.md
+and workflow state updates from this session are uncommitted.
 
 ## ACTIVE_AREA
 
-T001 done and committed. T002 (deployment runbook) is the next candidate. Ruff/mypy
-cleanup is recommended before expecting CI green. No active task claimed.
+No active task. All defined tasks completed. Remaining work before live trading:
+D011 Gate 1 (backtest Sharpe >= 1.0), Gate 2 (>= 30 days paper run), Gate 5 (operator
+approval). No next task candidate registered.
 
 ## BLOCKERS
 
@@ -62,11 +65,3 @@ None. All open questions resolved (D009, D010, D011, 2026-05-12).
 - Global CLAUDE-OPS memory defines reusable method only.
 - Live trading: explicitly configured, high-risk, not production-certified.
 - LLM strategy: experimental, not validated for live use.
-
-## LINKS
-
-- Project Specification
-- Architecture
-- Setup Guide
-- Active Tasks
-- Decisions

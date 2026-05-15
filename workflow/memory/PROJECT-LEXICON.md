@@ -1,4 +1,4 @@
-﻿# Project Lexicon
+# Project Lexicon
 
 ## CANONICAL_TERMS
 

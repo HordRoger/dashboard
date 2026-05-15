@@ -289,3 +289,84 @@ fixes must be conformance-only -- no runtime behavior change. pytest must remain
   defects. T003's recommended follow-up fully resolved. State COMPLETED. Gate set to
   REVIEW_PASSED, then to OPEN after finalize. Commit deferred per /start-work skill commit
   policy (operator did not explicitly request commit for T004 cycle).
+
+
+## TASK-ID: TASK-005
+
+State: COMPLETED
+Priority: HIGH
+Type: DOCS
+Owner: codex
+Source Feature: T002 (ACTIVE-TASKS.md NEXT) -- feature.md, D009, D011 Gate 4
+Source File: workflow/memory/ACTIVE-TASKS.md
+Started At: 2026-05-16
+
+### Objective
+
+Create the deployment runbook for trading-bot. Target: docs/deploy.md.
+Documents how to deploy and operate the bot on an Ubuntu VPS using Docker Compose,
+including env var injection, live mode opt-in procedure, and all operational procedures
+required by D011 Gate 4.
+
+### Acceptance Criteria
+
+- `docs/deploy.md` exists and is a well-structured Markdown file.
+- Section: **Warning** -- live trading risk note (style matches docs/setup.md Warning block).
+- Section: **Prerequisites** -- Ubuntu VPS, Docker Engine, Docker Compose plugin, git,
+  Binance API keys (live mode only), network access to Binance public API.
+- Section: **Clone and configure** -- git clone command, directory layout, creating .env.
+- Section: **Environment variables** -- table or list of required vars (BINANCE_API_KEY,
+  BINANCE_API_SECRET, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID) with notes on which are
+  required for paper vs live mode.
+- Section: **docker-compose.yml** -- provides a complete, copy-paste-ready
+  docker-compose.yml example (as a code block) with: build context pointing to `.`,
+  env_file: .env, restart: unless-stopped, named volume or bind mounts for trades.db
+  and portfolio_state.json, logging driver json-file with max-size/max-file limits.
+- Section: **Start** -- `docker compose up -d` command with expected output notes.
+- Section: **Stop** -- `docker compose down` command.
+- Section: **Update** -- git pull + docker compose build + docker compose up -d.
+- Section: **Rollback** -- git checkout <previous-tag-or-commit> + rebuild + restart.
+- Section: **Logging** -- docker compose logs -f, filtering by service, log rotation.
+- Section: **Emergency shutdown** -- `docker compose down` or `docker kill` for immediate stop,
+  noting that in-flight orders are NOT automatically cancelled.
+- Section: **Live mode opt-in** -- step-by-step procedure:
+  (1) Satisfy all five D011 readiness gates,
+  (2) Set BINANCE_API_KEY and BINANCE_API_SECRET in .env,
+  (3) Set MODE=live in .env (env var overrides config.yaml),
+  (4) Confirm live_trading.testnet: false in config.yaml or set TESTNET=false in .env,
+  (5) Record operator approval in project memory (DECISIONS.md or SESSION-LOG.md),
+  (6) Restart the container.
+  Must include a warning that backtest-only results are never sufficient to enable live trading
+  and that this step requires explicit operator approval per D011 Gate 5.
+- No BOM. Plain ASCII in prose (use -> not ->, use -- not em-dash).
+- Style consistent with docs/setup.md: Warning block at top, ATX headers (##), fenced
+  code blocks with language hints, table where tabular data fits naturally.
+- No existing file is modified.
+- No commit. No push.
+- Report: file path and line count.
+
+### Constraints
+
+- Create `docs/deploy.md` only.
+- Do not modify `bot/`, `tests/`, `scripts/`, `workflow/`, `feature.md`, `CLAUDE.md`,
+  `docs/architecture.md`, `docs/setup.md`, `config.yaml`, `.env`, `.env.example`,
+  `.gitignore`, `.github/`, `Dockerfile`, `.dockerignore`, `main.py`,
+  `requirements*.txt`, `mypy.ini`, or any other existing file.
+- Do not commit. Do not push.
+- Do not create any file other than `docs/deploy.md`.
+
+### Files Likely Involved
+
+- `docs/deploy.md` -- new file to create
+
+### Lifecycle Log
+
+- Generated from ACTIVE-TASKS.md T002 NEXT candidate at 2026-05-16 by Claude Code
+  main thread (orchestrator), via /start-work skill.
+- TASK-005 allocated; previous tasks TASK-001..TASK-004 all COMPLETED.
+- Transitioned to CODEX_RUNNING at 2026-05-16.
+- Codex Runner completed at 2026-05-16. docs/deploy.md created (147 lines). git status
+  confirmed only docs/deploy.md as new untracked. Transitioned to CODEX_DONE.
+- Review phase started at 2026-05-16 (claude-code orchestrator). State REVIEW_RUNNING.
+- Reviewer returned REVIEW_PASSED with 14/14 checklist items at 2026-05-16. D011 Gate 4
+  satisfied. State COMPLETED. Gate set to REVIEW_PASSED. Commit deferred per policy.

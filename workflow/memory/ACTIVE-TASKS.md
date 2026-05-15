@@ -15,16 +15,7 @@ No active task registered.
 
 ## NEXT
 
-### T002 - Define deployment runbook
-
-Memory Status: next-candidate
-Owner: user
-Source: feature.md OPEN_QUESTIONS Q6
-Scope: Document how to run the bot on an Ubuntu VPS using Docker or Docker Compose (D009).
-      Target: docs/deploy.md.
-Next action: Write docs/deploy.md covering VPS setup, Docker Compose config, env var
-             injection, and live mode opt-in procedure.
-Blocker: none
+No next-candidate registered.
 
 ## BLOCKED
 
@@ -35,6 +26,21 @@ No blocked task registered.
 No additional pending tasks.
 
 ## DONE
+
+### T002 - Define deployment runbook
+
+Status: done
+Owner: codex (executor); claude-code (orchestrator)
+Source: feature.md OPEN_QUESTIONS Q6; D009; D011 Gate 4
+Pending Queue ID: TASK-005
+Scope: Created docs/deploy.md (147 lines) -- full deployment and operations runbook:
+      prerequisites, clone/configure, env vars table, docker-compose.yml example,
+      start/stop/update/rollback, logging, emergency shutdown, live mode opt-in (9-step,
+      all D011 gates, explicit operator approval required).
+Review: REVIEW_PASSED -- 14/14 checklist items -- by claude-code orchestrator at 2026-05-16.
+       D011 Gate 4 (Operations) satisfied.
+Completed: 2026-05-16
+Next action: None. T002 fully resolved.
 
 ### T004 - Type-narrow pandas-stubs surfaced sites
 

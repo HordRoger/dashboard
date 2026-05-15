@@ -1,4 +1,4 @@
-﻿# Project Memory Index
+# Project Memory Index
 
 ## CLAUDE_LOAD_HINT
 
@@ -13,7 +13,7 @@ Load this file before reading project memory.
   Active, blocked, pending, and completed tasks.
 
 - DECISIONS.md
-  Accepted architectural and methodological decisions (D001–D008).
+  Accepted architectural and methodological decisions (D001-D008).
 
 - SESSION-LOG.md
   Compact timeline of important sessions.
@@ -46,15 +46,4 @@ Load this file before reading project memory.
 - Do not treat SESSION-LOG.md as source of truth.
 - Do not duplicate feature.md content into memory files.
 - Do not create verbose diary entries.
-- Do not claim live trading is safe — see feature.md F002 and docs/setup.md for risk notes.
-
-## HUMAN_NAVIGATION
-
-- Project Specification
-- Architecture
-- Setup Guide
-- Project State
-- Active Tasks
-- Decisions
-- Project Lexicon
-- Session Log
+- Do not claim live trading is safe - see feature.md F002 and docs/setup.md for risk notes.
