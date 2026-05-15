@@ -246,7 +246,6 @@ Maintainability:
 - No multi-exchange support.
 - No portfolio rebalancing across multiple assets.
 - No web UI.
-- No CI/CD pipeline in the current baseline.
 - Paper and testnet results are not a guarantee of live performance.
 
 ## OUT_OF_SCOPE

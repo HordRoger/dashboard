@@ -38,8 +38,7 @@ Two backtester classes:
 T002 (deployment runbook) completed at 2026-05-16. docs/deploy.md created (147 lines).
 D011 Gate 4 (Operations) satisfied. CI/Docker/runbook all in place.
 TASK-003 and TASK-004 cleared ruff/mypy debt (CI should reach green on next run).
-All commits from previous cycles (TASK-001..TASK-004) are in the repo; docs/deploy.md
-and workflow state updates from this session are uncommitted.
+All tasks TASK-001..TASK-005 committed. Last commit: ec542ff (2026-05-16).
 
 ## ACTIVE_AREA
 
