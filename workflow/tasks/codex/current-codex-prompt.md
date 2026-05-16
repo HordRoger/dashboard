@@ -1,117 +1,52 @@
-# Codex Implementation Prompt
-
-## Task ID
-
-TASK-005 (implements feature-level T002 from ACTIVE-TASKS.md)
-
-## Objective
-
-Create `docs/deploy.md` -- the deployment and operations runbook for trading-bot.
-This is a NEW documentation file only. No existing file may be modified.
-
-## Acceptance Criteria
-
-- `docs/deploy.md` exists and is a well-structured Markdown file.
-- Section: **Warning** -- live trading risk note (style matches docs/setup.md Warning block).
-- Section: **Prerequisites** -- Ubuntu 22.04 LTS+, Docker Engine 24+, Docker Compose
-  plugin, git, network access to Binance public API, Binance API keys (live mode only).
-- Section: **Clone and configure** -- git clone command, cd, creating .env.
-- Section: **Environment variables** -- table: Variable | Required | Notes; covers
-  BINANCE_API_KEY, BINANCE_API_SECRET, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID,
-  MODE (optional env override), TESTNET (optional env override).
-- Section: **docker-compose.yml** -- complete, copy-paste-ready yaml code block with:
-  `build: .`, `restart: unless-stopped`, `env_file: [.env]`, bind mounts for
-  `trades.db` and `portfolio_state.json`, logging driver json-file with max-size/max-file.
-- Section: **Start** -- `docker compose build` then `docker compose up -d` then
-  `docker compose ps` to verify.
-- Section: **Stop** -- `docker compose down`.
-- Section: **Update** -- `git pull` then `docker compose build` then `docker compose up -d`.
-- Section: **Rollback** -- `git checkout <tag-or-commit>` then rebuild + restart.
-- Section: **Logging** -- `docker compose logs -f` and `--tail` variants; note on
-  json-file log rotation.
-- Section: **Emergency shutdown** -- `docker compose down`; note that in-flight orders
-  are NOT cancelled; instruct to cancel open orders manually via Binance UI if in live mode.
-- Section: **Live mode opt-in** -- numbered step-by-step procedure:
-  1. Satisfy all five D011 readiness gates (backtest Sharpe >= 1.0, 30 days paper,
-     risk gates, operations gates, manual approval).
-  2. Set BINANCE_API_KEY and BINANCE_API_SECRET in .env (real credentials).
-  3. Set MODE=live in .env (overrides config.yaml).
-  4. Set TESTNET=false in .env or set live_trading.testnet: false in config.yaml.
-  5. Review and tighten risk limits in config.yaml.
-  6. Enable IP whitelisting on Binance API key; spot-only permissions; no withdrawal.
-  7. Record operator approval in project memory before restarting.
-  8. Rebuild and restart: `docker compose build && docker compose up -d`.
-  9. Monitor logs immediately.
-  Must include bold warning: backtest-only results are never sufficient for live mode.
-- No BOM. Plain ASCII prose (use -> not unicode arrows, use -- not em-dashes).
-- Style consistent with docs/setup.md: Warning block, ATX headers (##), fenced code
-  blocks with language hints, tables where appropriate.
-- No existing file is modified.
-- No commit. No push.
-
-## Source Feature
-
-T002 (ACTIVE-TASKS.md NEXT) -- feature.md, D009 (Docker on Ubuntu VPS), D011 Gate 4.
+# Codex Prompt — TASK-008 (CORRECTION)
 
 ## Context
 
-- Project root: `C:\Users\paolo\WORKSPACCIO\PROJECTS\trading-bot`
-- Dockerfile exists (python:3.12-slim, non-root user `trader`, CMD python main.py)
-- No docker-compose.yml exists yet
-- Config loading priority: env vars > .env > config.yaml
-- Paper mode (default): no real orders, no API keys required
-- Live mode: requires API keys AND explicit operator opt-in per D011
+- Task ID: TASK-008
+- Correction cycle: 1 (prior run was CODEX_RUNNING and did not complete)
+- Project root: C:\Users\paolo\WORKSPACCIO\PROJECTS\trading-bot
 
-## Reference: docker-compose.yml example
+## Objective
 
-```yaml
-services:
-  trading-bot:
-    build: .
-    restart: unless-stopped
-    env_file:
-      - .env
-    volumes:
-      - ./trades.db:/app/trades.db
-      - ./portfolio_state.json:/app/portfolio_state.json
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
-```
+Add `net_annualized_sharpe_ratio` to `ResearchBacktester` output. This metric is the
+canonical live-readiness instrument per D010/D011 Gate 1. It must be computed from the
+net equity curve (after fees and slippage), annualized using the same timeframe-aware
+scaling already used in the standard backtester.
 
-Note to include in runbook: config.yaml is baked into the image at build time.
-To override settings at runtime use env vars in .env (MODE=live, TESTNET=false, etc.).
+## Acceptance Criteria
 
-## Files You MAY Create
-
-- `docs/deploy.md` (new file -- the only output)
-
-## Files You MUST NOT Modify
-
-- Any existing file: `bot/`, `tests/`, `scripts/`, `docs/architecture.md`,
-  `docs/setup.md`, `workflow/`, `feature.md`, `CLAUDE.md`, `config.yaml`,
-  `.env`, `.env.example`, `.gitignore`, `.github/`, `Dockerfile`, `.dockerignore`,
-  `main.py`, `requirements*.txt`, `mypy.ini`, or any other existing file.
+- `python scripts/validate.py` exits 0.
+- pytest passes with no regressions (current baseline: 99 tests passing after TASK-007).
+- `ResearchBacktester.run()` returns a dict that includes the key
+  `net_annualized_sharpe_ratio` (float).
+- The value is computed from the net equity path (not gross).
+- The annualization factor uses the same timeframe-to-periods scaling as the standard
+  `Backtester` (verify in code before replicating).
+- `scripts/backtest.py` (or the relevant entry point for research mode) prints
+  `net_annualized_sharpe_ratio` in its output report.
+- A new or updated test asserts that the field exists and is a float in the result dict.
+- Existing output keys (`gross_return_pct`, `net_return_pct`, etc.) are unchanged.
 
 ## Constraints
 
-- Create `docs/deploy.md` only. Do not create any other file.
+- Do not modify `feature.md`, `CLAUDE.md`, `docs/`, `workflow/`, `.github/`,
+  `Dockerfile`, `.dockerignore`, `requirements*.txt`, `config.yaml`, `.env`,
+  `.gitignore`, `mypy.ini`.
+- Do not change existing ResearchBacktester output keys.
 - Do not commit. Do not push.
-- No behavior change to the codebase (documentation only).
+- Report every changed file and every command executed.
 
-## Required Checks
+## Files Likely Involved
 
-1. Verify `docs/deploy.md` does not already exist before creating it.
-2. Create `docs/deploy.md`.
-3. Read it back and confirm it can be parsed.
-4. Run `git status --short` -- confirm only `docs/deploy.md` appears as untracked/new.
+- `bot/core/research_backtester.py` -- add net Sharpe computation
+- `scripts/backtest.py` -- print new metric in report
+- `tests/` -- new or updated test asserting the field exists
 
-## Final Output
+## Prior Run Notes
 
-Report back:
-- File: docs/deploy.md
-- Lines: <count>
-- git status confirms only docs/deploy.md is new
-- No other file modified
+- Prior Codex run entered CODEX_RUNNING state but did not produce a CODEX_DONE result.
+- No review failure reasons exist (run was interrupted, not reviewed).
+- Treat this as a fresh implementation attempt with full task spec above.
+- Verify current test count before running (`pytest --collect-only -q`) to establish
+  the correct baseline (expected: 99 tests from TASK-007).
+- After implementation, run `python scripts/validate.py` and confirm exit 0.

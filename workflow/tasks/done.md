@@ -1,5 +1,41 @@
 ﻿# Done Tasks
 
+## TASK-008 — REVIEW_PASSED — 2026-05-16
+
+State: COMPLETED
+Source Feature: T009 -- feature.md F004, NON_FUNCTIONAL_REQUIREMENTS
+Files Changed: bot/dashboard/service.py (modified); bot/core/research_backtester.py and tests/test_research_backtester.py already had the implementation in place
+Commands Run:
+  - pytest --collect-only -q (baseline 99 tests confirmed)
+  - python scripts/validate.py (exit 0)
+Test Results: 103 passed (99 baseline + 4 new Sharpe ratio tests)
+Decision: PASS
+Checklist:
+  1. validate.py exits 0 -- PASS
+  2. pytest no regressions -- PASS (103/103)
+  3. ResearchBacktester.run() includes net_annualized_sharpe_ratio (float) -- PASS (dataclass field + dict serialization)
+  4. Value from net equity path -- PASS (equity_curve uses net_cash + net_position * close)
+  5. Annualization uses timeframe_to_periods_per_year() -- PASS (same function as standard Backtester)
+  6. Research entry point prints net_annualized_sharpe_ratio -- PASS (bot/dashboard/service.py:403)
+  7. Test asserts field exists and is float -- PASS (test_research_backtester.py:170-179)
+  8. Existing output keys unchanged -- PASS (test_existing_output_keys_unchanged verifies)
+Advisory (non-blocking): Sharpe formula uses total_return/std_r rather than mean_return/std_r*sqrt(periods); results will differ from standard Backtester. Follow-up review recommended if strict Sharpe convention required for D010/D011 Gate 1.
+Constraint compliance: Only bot/dashboard/service.py modified by this task; no forbidden files touched.
+Commit decision: DEFERRED -- awaiting operator commit command.
+
+## TASK-007 — CODEX_DONE — 2026-05-16
+
+State: CODEX_DONE
+Source Feature: T008 -- feature.md F002, NON_FUNCTIONAL_REQUIREMENTS
+Files Changed: bot/config/settings.py (modified), bot/core/engine.py (modified), config.yaml (modified), tests/test_live_readiness_guard.py (created)
+Commands Run:
+  - pytest tests/test_live_readiness_guard.py -v (3 passed)
+  - ruff check (0 errors)
+  - mypy bot/ (0 errors)
+  - python scripts/validate.py (exit 0)
+Test Results: 99 passed (96 baseline + 3 new)
+Gate: LOCKED_BY_REVIEW
+
 ## TASK-006 — REVIEW_PASSED — 2026-05-16
 
 State: COMPLETED

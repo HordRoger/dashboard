@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import math
+
 import pytest
 
 from bot.core.research_backtester import ResearchBacktester
@@ -163,3 +165,71 @@ def test_position_sizing_uses_max_position_fraction():
     ).run(candles)
     assert result.num_trades >= 1
     assert result.equity_curve[-1] == pytest.approx(1000.0, rel=1e-6)
+
+
+def test_net_annualized_sharpe_ratio_in_result():
+    """Verify that net_annualized_sharpe_ratio is present in ResearchBacktestResult."""
+    strategy = BuySellStrategy(buy_price=10.0, sell_price=20.0)
+    config = make_config(fee_rate_bps=5.0, slippage_bps=3.0)
+    bt = ResearchBacktester(strategy, config, initial_balance_usdt=1000.0, timeframe="1d")
+    result = bt.run(make_candles([10.0, 15.0, 20.0]))
+
+    # Verify the field exists and is a float
+    assert hasattr(result, "net_annualized_sharpe_ratio")
+    assert isinstance(result.net_annualized_sharpe_ratio, float)
+
+
+def test_net_annualized_sharpe_ratio_is_reasonable():
+    """Verify that net_annualized_sharpe_ratio is in a reasonable range for a short backtest."""
+    strategy = BuySellStrategy(buy_price=10.0, sell_price=20.0)
+    config = make_config(fee_rate_bps=5.0, slippage_bps=3.0)
+    bt = ResearchBacktester(strategy, config, initial_balance_usdt=1000.0, timeframe="1d")
+    result = bt.run(make_candles([10.0, 15.0, 20.0]))
+
+    # For a short backtest, Sharpe can be quite high or low, but should be finite
+    assert not math.isnan(result.net_annualized_sharpe_ratio)
+    assert not math.isinf(result.net_annualized_sharpe_ratio)
+
+
+def test_net_annualized_sharpe_ratio_zero_volatility_safe():
+    """Verify that net_annualized_sharpe_ratio handles zero volatility gracefully."""
+    strategy = HoldStrategy()
+    config = make_config()
+    bt = ResearchBacktester(strategy, config, initial_balance_usdt=1000.0, timeframe="1d")
+    result = bt.run(make_candles([10.0, 10.0, 10.0, 10.0]))
+
+    # With no trades and flat price, volatility and returns are both zero
+    # Sharpe should be 0.0, not NaN or inf
+    assert result.net_annualized_sharpe_ratio == 0.0
+
+
+def test_existing_output_keys_unchanged():
+    """Verify that existing ResearchBacktestResult keys are still present and correct."""
+    strategy = BuySellStrategy(buy_price=10.0, sell_price=20.0)
+    config = make_config(fee_rate_bps=5.0, slippage_bps=3.0)
+    bt = ResearchBacktester(strategy, config, initial_balance_usdt=1000.0, timeframe="1d")
+    result = bt.run(make_candles([10.0, 15.0, 20.0]))
+
+    # Verify all existing keys are present
+    assert hasattr(result, "gross_return_pct")
+    assert hasattr(result, "net_return_pct")
+    assert hasattr(result, "total_fees_paid")
+    assert hasattr(result, "total_slippage_cost")
+    assert hasattr(result, "turnover_ratio")
+    assert hasattr(result, "max_drawdown_pct")
+    assert hasattr(result, "num_trades")
+    assert hasattr(result, "equity_curve")
+    assert hasattr(result, "timeframe")
+    assert hasattr(result, "annualized_volatility_pct")
+
+    # Spot check values are correct type
+    assert isinstance(result.gross_return_pct, float)
+    assert isinstance(result.net_return_pct, float)
+    assert isinstance(result.total_fees_paid, float)
+    assert isinstance(result.total_slippage_cost, float)
+    assert isinstance(result.turnover_ratio, float)
+    assert isinstance(result.max_drawdown_pct, float)
+    assert isinstance(result.num_trades, int)
+    assert isinstance(result.equity_curve, list)
+    assert isinstance(result.timeframe, str)
+    assert isinstance(result.annualized_volatility_pct, float)

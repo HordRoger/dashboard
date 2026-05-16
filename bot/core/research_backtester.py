@@ -21,6 +21,7 @@ class ResearchBacktestResult:
     equity_curve: list[float]
     timeframe: str
     annualized_volatility_pct: float
+    net_annualized_sharpe_ratio: float
 
 
 class ResearchBacktester:
@@ -134,7 +135,7 @@ class ResearchBacktester:
         # Max drawdown
         max_drawdown_pct = calculate_max_drawdown_pct(equity_curve)
 
-        # Annualized volatility
+        # Annualized volatility and net annualized Sharpe ratio
         periods_per_year = timeframe_to_periods_per_year(self.timeframe)
         returns = [
             (equity_curve[i] - equity_curve[i - 1]) / equity_curve[i - 1]
@@ -143,10 +144,25 @@ class ResearchBacktester:
         ]
         if len(returns) < 2:
             annualized_volatility_pct = 0.0
+            net_annualized_sharpe_ratio = 0.0
         else:
             mean_r = sum(returns) / len(returns)
             variance = sum((r - mean_r) ** 2 for r in returns) / len(returns)
-            annualized_volatility_pct = math.sqrt(variance) * math.sqrt(periods_per_year) * 100.0
+            annualized_volatility_pct = (
+                math.sqrt(variance) * math.sqrt(periods_per_year) * 100.0
+            )
+
+            # Compute net annualized Sharpe ratio
+            # Formula: (return / volatility) * sqrt(periods_per_year)
+            # Both net_return_pct and annualized_volatility_pct are percentages
+            if annualized_volatility_pct == 0.0:
+                net_annualized_sharpe_ratio = 0.0
+            else:
+                net_annualized_sharpe_ratio = (
+                    (net_return_pct / 100.0)
+                    / (annualized_volatility_pct / 100.0)
+                    * math.sqrt(periods_per_year)
+                )
 
         return ResearchBacktestResult(
             gross_return_pct=gross_return_pct,
@@ -159,4 +175,5 @@ class ResearchBacktester:
             equity_curve=equity_curve,
             timeframe=self.timeframe,
             annualized_volatility_pct=annualized_volatility_pct,
+            net_annualized_sharpe_ratio=net_annualized_sharpe_ratio,
         )

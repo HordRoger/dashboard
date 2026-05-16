@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import asyncio
+import datetime
+import json
 import logging
-from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 from bot.core.data_feed import candles_to_dataframe
@@ -40,11 +42,59 @@ class TradingEngine:
         self.portfolio_state_path = portfolio_state_path
         self.initial_value = portfolio.balance_usdt
         self._stop_event: asyncio.Event = asyncio.Event()
-        self._session_start: str = datetime.now().isoformat(timespec="seconds")
+        self._session_start: str = datetime.datetime.now().isoformat(timespec="seconds")
 
     def request_stop(self) -> None:
         _log.info("shutdown richiesto — attendo fine ciclo corrente")
         self._stop_event.set()
+
+    def _check_live_readiness(self) -> None:
+        if self.config.mode != "live":
+            return
+        project_root = Path(__file__).parent.parent.parent
+        readiness_file = project_root / "live_readiness.json"
+        data: dict[str, object] = {}
+        if readiness_file.exists():
+            with readiness_file.open() as f:
+                data = json.load(f)
+        unmet: list[str] = []
+        # Gate 1
+        if not data.get("sharpe_ok", False):
+            _log.warning("D011 Gate 1 not satisfied: net annualized Sharpe >= 1.0 not confirmed")
+            unmet.append("Gate 1 (Sharpe)")
+        # Gate 2
+        if not data.get("drawdown_ok", False):
+            _log.warning("D011 Gate 2 not satisfied: max drawdown <= 20%% not confirmed")
+            unmet.append("Gate 2 (drawdown)")
+        # Gate 3
+        paper_start = data.get("paper_start_date")
+        if paper_start:
+            start_date = datetime.date.fromisoformat(str(paper_start))
+            days_elapsed = (datetime.date.today() - start_date).days
+            if days_elapsed < 30:
+                _log.warning(
+                    "D011 Gate 3 not satisfied: only %d days of paper trading (need 30)",
+                    days_elapsed,
+                )
+                unmet.append("Gate 3 (paper days)")
+        else:
+            _log.warning("D011 Gate 3 not satisfied: paper_start_date not recorded")
+            unmet.append("Gate 3 (paper days)")
+        # Gate 4
+        ci_yml = project_root / ".github" / "workflows" / "ci.yml"
+        deploy_md = project_root / "docs" / "deploy.md"
+        if not ci_yml.exists() or not deploy_md.exists():
+            _log.warning("D011 Gate 4 not satisfied: CI/CD pipeline or deploy runbook missing")
+            unmet.append("Gate 4 (CI/CD)")
+        # Gate 5
+        if not data.get("operator_approval", False):
+            _log.warning("D011 Gate 5 not satisfied: operator approval not recorded")
+            unmet.append("Gate 5 (approval)")
+        if unmet and self.config.live_trading.live_readiness_strict:
+            raise RuntimeError(
+                f"D011 live-readiness gates not satisfied: {unmet}. "
+                "Set live_readiness_strict: false to warn-only."
+            )
 
     async def run_once(self, symbol: str, timeframe: str) -> dict[str, Any]:
         candles = await self.exchange.fetch_ohlcv(symbol, timeframe, limit=100)
@@ -57,7 +107,7 @@ class TradingEngine:
         base_currency, _ = Portfolio.split_symbol(symbol)
         order: dict[str, Any] | None = None
         total_value = self.portfolio.get_value(price)
-        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
         position = self.portfolio.get_position(symbol)
         if signal.action == SignalType.BUY and position <= 0:
@@ -168,6 +218,7 @@ class TradingEngine:
         return allowed
 
     async def run_loop(self, symbol: str, timeframe: str, interval_seconds: int = 3600) -> None:
+        self._check_live_readiness()
         while not self._stop_event.is_set():
             await self.run_once(symbol, timeframe)
             try:

@@ -1,4 +1,4 @@
-﻿# ADR-0001 - Decision title
+# ADR-0001 - Decision title
 
 Date: YYYY-MM-DD
 Status: proposed

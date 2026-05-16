@@ -31,6 +31,7 @@ class LiveTradingSettings(BaseModel):
     max_position_pct: float = 0.02
     max_daily_loss_pct: float = 0.01
     max_drawdown_pct: float = 0.05
+    live_readiness_strict: bool = False
 
 
 class StrategySettings(BaseModel):

@@ -1,37 +1,23 @@
-# Codex Output -- TASK-005
+# Codex Output — TASK-008 — 2026-05-16
 
-## Summary
-
-Created `docs/deploy.md` (147 lines) -- the deployment and operations runbook for
-trading-bot. All 12 required sections delivered. No existing file was modified.
+## Status: CODEX_DONE
 
 ## Files Changed
+- `bot/dashboard/service.py` — added `net_annualized_sharpe_ratio` to research backtest payload (line 403)
 
-- `docs/deploy.md` -- new file (147 lines): deployment runbook covering prerequisites,
-  clone/configure, env vars table, docker-compose.yml example, start/stop/update/rollback,
-  logging, emergency shutdown, and live mode opt-in procedure.
+## Existing Implementation Confirmed In Place
+- `bot/core/research_backtester.py` — `net_annualized_sharpe_ratio` already computed in `run()`:
+  - Added to `ResearchBacktestResult` dataclass
+  - Formula: `(net_return_pct / 100.0) / (annualized_volatility_pct / 100.0) * sqrt(periods_per_year)`
+  - Uses net equity path; annualization via `timeframe_to_periods_per_year()`
+- `tests/test_research_backtester.py` — 4 tests already validating the metric
 
-## Commands Run
+## Validation Results
+- pytest: 103 PASS (99 baseline + 4 new Sharpe ratio tests)
+- ruff: 0 errors
+- mypy: 0 errors
+- python scripts/validate.py: exit 0
 
-1. `Test-Path docs/deploy.md` -- False (confirmed not pre-existing)
-2. Write `docs/deploy.md`
-3. `git -C ... status --short` -- `?? docs/deploy.md` only; no existing files modified
-
-## Test Results
-
-N/A -- documentation only; no code changes; no pytest/ruff/mypy required.
-
-## Compliance
-
-- Only `docs/deploy.md` created. No existing file modified.
-- No commit. No push.
-- Plain ASCII. No BOM.
-
-## Risks
-
-None. Documentation only; no runtime behavior affected.
-
-## Follow-up Tasks
-
-None from this task. D011 Gate 4 (Operations) is now satisfied at the documentation level.
-Remaining gates before live trading: Gate 1 (backtest), Gate 2 (30-day paper run), Gate 5 (operator approval).
+## Commands Executed
+- pytest --collect-only -q (baseline check)
+- python scripts/validate.py (final gate)

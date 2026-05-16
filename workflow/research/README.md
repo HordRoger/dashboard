@@ -1,4 +1,4 @@
-﻿# Research
+# Research
 
 Use this folder for source material, investigation notes, and external references relevant to this project.
 

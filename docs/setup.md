@@ -89,6 +89,30 @@ python main.py
 Portfolio state is saved to `portfolio_state.json` between runs. Trade history is
 saved to `trades.db`. Both are gitignored.
 
+## Run Local Dashboard
+
+The dashboard binds to localhost only by default and controls the real bot runtime:
+
+```bash
+python dashboard_server.py
+```
+
+Then open:
+
+```text
+http://127.0.0.1:8765
+```
+
+From the dashboard you can:
+- inspect portfolio, risk, signals, and persisted trades
+- save config changes (the server creates a timestamped backup of `config.yaml`)
+- start/stop the bot
+- run a single trading cycle
+- run standard backtests, research backtests, and MA grid search
+
+Live actions remain guarded: when `mode: live` is selected, the dashboard requires
+an explicit live confirmation before manual or continuous execution.
+
 ## Run Live Trading (high-risk)
 
 1. Set real Binance API keys in `.env`.

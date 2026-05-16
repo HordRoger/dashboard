@@ -4,7 +4,8 @@
 
 trading-bot is an async Python trading system for Binance spot markets. It supports
 three operating modes: paper trading (safe default), live trading (high-risk, explicit
-opt-in required), and backtesting (offline simulation).
+opt-in required), and backtesting (offline simulation), plus a local-only operator
+dashboard.
 
 The system is not production-certified. Live trading must not be enabled without
 independent risk assessment and extended strategy validation.
@@ -13,6 +14,7 @@ independent risk assessment and extended strategy validation.
 
 ```
 bot/
+├── dashboard/       Local dashboard service layer
 ├── config/          Configuration loading (Pydantic AppSettings)
 ├── core/            TradingEngine, Portfolio, Backtester, ResearchBacktester, DataFeed, Logging
 ├── data/            BacktestRunner (CSV), HistoryDownloader (Binance → CSV)
@@ -30,6 +32,7 @@ scripts/
 └── optimize_ma.py       MA parameter grid search → stdout ASCII table
 
 main.py              Live / paper trading entry point
+dashboard_server.py  Local dashboard HTTP server (127.0.0.1 by default)
 config.yaml          Trading configuration (safe to commit — no secrets)
 .env                 Secret credentials (gitignored)
 ```
@@ -85,6 +88,24 @@ scripts/optimize_ma.py
     Fetches live OHLCV via PaperExchange. Uses Backtester (no cost modeling).
     Ranks by Sharpe ratio. Outputs ASCII table to stdout. No file written.
 ```
+
+## Dashboard Path
+
+```
+browser
+    → dashboard_server.py
+        → bot/dashboard/service.py
+            ├── load_settings() / save_config()
+            ├── build_engine() / TradingEngine.run_once()
+            ├── PaperExchange.fetch_ohlcv()          → chart data
+            ├── TradeLogger / trades.db              → trade history
+            ├── Backtester                           → standard backtest
+            ├── ResearchBacktester                   → cost-aware backtest
+            └── optimize_ma.run_grid_search()        → MA grid search
+```
+
+The server binds to `127.0.0.1` by default, keeps API secrets out of JSON responses,
+and requires explicit confirmation before any live-mode execution.
 
 ## Data Flow: Single Trading Cycle
 
@@ -211,7 +232,7 @@ for live validation.
 - API keys must never be committed. Use .env or environment variables only.
 - config.yaml contains empty string placeholders — safe to commit.
 - .gitignore blocks: .env, .env.*, *.db, *.log, portfolio_state.json, data/.
-- The bot has no web interface and does not listen on any network port.
+- The dashboard listens only on `127.0.0.1` by default and is intended for local operator use.
 - For live trading: enable IP whitelisting on the Binance API key. Restrict API key
   permissions to spot trading only. Do not enable withdrawal permissions.
 

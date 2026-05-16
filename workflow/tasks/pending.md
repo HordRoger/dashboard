@@ -431,13 +431,18 @@ but skipped in paper mode, meaning paper results do not reflect actual risk limi
 
 ## TASK-ID: TASK-007
 
-State: PENDING
+State: COMPLETED
 Priority: HIGH
 Type: FEATURE
 Owner: codex
 Source Feature: T008 -- feature.md F002, NON_FUNCTIONAL_REQUIREMENTS
 Source File: feature.md
 Created At: 2026-05-16
+Claimed At: 2026-05-16
+Codex Started At: 2026-05-16
+Codex Completed At: 2026-05-16
+Review Started At: 2026-05-16
+Completed At: 2026-05-16
 
 ### Objective
 
@@ -478,17 +483,22 @@ backtest mode are unaffected.
 ### Lifecycle Log
 
 - Generated from feature.md T008 by architect (IDLE) at 2026-05-16.
+- Transitioned to CODEX_RUNNING at 2026-05-16.
+- Codex Runner completed at 2026-05-16. bot/config/settings.py, bot/core/engine.py, config.yaml modified; tests/test_live_readiness_guard.py created (3 new tests). Sanity checks: pytest 99/99, ruff 0, mypy 0. Transitioned to CODEX_DONE. Gate set to LOCKED_BY_REVIEW.
+- Review phase started at 2026-05-16. State REVIEW_RUNNING.
+- Reviewer returned REVIEW_PASSED with all criteria satisfied at 2026-05-16. D011 startup guard working: live mode with no readiness file logs 5 separate WARNING lines (Gates 1-5 unmet), paper mode no warnings, strict mode raises RuntimeError. Test coverage: test_live_mode_no_readiness_file_emits_warnings, test_paper_mode_no_warnings, test_live_mode_strict_raises. State COMPLETED. Gate set to REVIEW_PASSED.
 
 
 ## TASK-ID: TASK-008
 
-State: PENDING
+State: COMPLETED
 Priority: HIGH
 Type: FEATURE
 Owner: codex
 Source Feature: T009 -- feature.md F004, NON_FUNCTIONAL_REQUIREMENTS
 Source File: feature.md
 Created At: 2026-05-16
+Claimed At: 2026-05-16
 
 ### Objective
 
