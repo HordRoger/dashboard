@@ -708,13 +708,18 @@ tests only.
 
 ## TASK-ID: TASK-012
 
-State: PENDING
+State: COMPLETED
 Priority: MEDIUM
 Type: DOCS
 Owner: codex
 Source Feature: T013 -- feature.md IMPLEMENTATION_AUDIT, Documentation
 Source File: feature.md
 Created At: 2026-05-16
+Claimed At: 2026-05-17
+Codex Started At: 2026-05-17
+Codex Completed At: 2026-05-17
+Review Started At: 2026-05-17
+Completed At: 2026-05-17
 
 ### Objective
 

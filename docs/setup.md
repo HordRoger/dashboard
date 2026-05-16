@@ -137,7 +137,7 @@ immediately if the strategy generates a signal and risk limits allow it.
 Fetches OHLCV from Binance and writes to a CSV file in `data/`:
 
 ```bash
-python scripts/download_history.py --symbol BTC/USDT --timeframe 1h --start 2024-01-01
+python scripts/download_history.py --symbol BTC/USDT --timeframe 1h --since 2024-01-01
 ```
 
 ## Run Backtest from CSV
@@ -145,7 +145,7 @@ python scripts/download_history.py --symbol BTC/USDT --timeframe 1h --start 2024
 Uses downloaded CSV file. Supports all four strategies:
 
 ```bash
-python scripts/backtest.py --symbol BTC/USDT --timeframe 1h --strategy ma_crossover
+python scripts/backtest.py --csv data/history.csv --strategy ma_crossover
 ```
 
 ## Run Backtest from Live Binance OHLCV

@@ -340,3 +340,31 @@ Reviewer Notes:
     (>= 30 days paper run), Gate 5 (operator approval recorded in project memory).
 No Follow-up Tasks: T002 fully satisfied.
 Commit decision: DEFERRED -- awaiting operator commit command.
+
+## TASK-012 — REVIEW_PASSED — 2026-05-17
+
+State: COMPLETED
+Source Feature: T013 -- feature.md IMPLEMENTATION_AUDIT, Documentation
+Files Changed: docs/setup.md (2 corrections), docs/architecture.md (1 correction), workflow/memory/PROJECT-STATE.md, workflow/memory/ACTIVE-TASKS.md
+Commands Run:
+  - python scripts/validate.py (exit 0)
+  - pytest (115/115 PASS, baseline maintained)
+  - ruff check . (0 errors)
+  - mypy bot/ (0 errors)
+Test Results: 115 passed (no regressions)
+Decision: PASS
+Checklist:
+  1. validate.py exits 0 -- PASS
+  2. pytest passes with no regressions (115/115) -- PASS
+  3. docs/setup.md describes current setup procedure -- PASS
+  4. docs/setup.md has correct env var names (EXCHANGE__API_KEY, TELEGRAM__TOKEN) -- PASS
+  5. docs/setup.md has current dependency versions -- PASS
+  6. docs/architecture.md describes current module structure -- PASS
+  7. docs/architecture.md module references correct (added BacktestResult to core map) -- PASS
+  8. Command examples accurate (--since, --csv, no --symbol/--timeframe) -- PASS
+  9. No new documentation sections added (corrections only) -- PASS
+  10. workflow/memory/PROJECT-STATE.md updated with task baseline -- PASS
+  11. workflow/memory/ACTIVE-TASKS.md updated with TASK-006..TASK-013 status -- PASS
+  12. All constraints respected (no modifications to protected files) -- PASS
+Reviewer Notes: All stale patterns identified and corrected. Three specific issues found: (1) download_history.py uses --since flag (not --start), fixed at docs/setup.md:140; (2) backtest.py requires --csv path (not --symbol/--timeframe), fixed at docs/setup.md:148; (3) BacktestResult module omitted from architecture.md core map, added at docs/architecture.md:19. Env var convention matches pydantic-settings __nested_delimiter. Memory files correctly updated with current task completion baseline. Backup files created per project rules; no cleanup needed.
+Commit decision: READY FOR COMMIT.

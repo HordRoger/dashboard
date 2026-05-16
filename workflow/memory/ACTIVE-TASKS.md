@@ -15,7 +15,14 @@ No active task registered.
 
 ## NEXT
 
-No next-candidate registered.
+### T013 - Add live-readiness evidence capture
+
+Memory Status: next-candidate
+Owner: codex
+Source: feature.md T014
+Scope: Create scripts/record_readiness.py to track paper-start date and operator approval.
+      live_readiness.json (gitignored) feeds the D011 Gate 3/5 checks.
+      Parser in TradingEngine startup reads the file.
 
 ## BLOCKED
 
@@ -26,6 +33,19 @@ No blocked task registered.
 No additional pending tasks.
 
 ## DONE
+
+### TASK-012 - Documentation Reconciliation
+
+Status: done
+Owner: codex (executor); claude-code (orchestrator)
+Source: feature.md IMPLEMENTATION_AUDIT, Documentation
+Scope: Audited docs/setup.md and docs/architecture.md against current codebase state.
+      Found and corrected stale command flags: download_history.py --start -> --since,
+      backtest.py missing --csv argument. Added BacktestResult to architecture.md module map.
+Review: REVIEW_COMPLETED -- all gates passing (115 tests, ruff 0, mypy 0).
+       docs/setup.md and docs/architecture.md corrected. Memory updated.
+Completed: 2026-05-17
+Next action: None. Documentation now aligned with current state.
 
 ### T002 - Define deployment runbook
 

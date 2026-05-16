@@ -35,10 +35,12 @@ Two backtester classes:
 
 ## LAST_KNOWN_STATUS
 
-T002 (deployment runbook) completed at 2026-05-16. docs/deploy.md created (147 lines).
-D011 Gate 4 (Operations) satisfied. CI/Docker/runbook all in place.
-TASK-003 and TASK-004 cleared ruff/mypy debt (CI should reach green on next run).
-All tasks TASK-001..TASK-005 committed. Last commit: ec542ff (2026-05-16).
+TASK-006..TASK-011 completed as of 2026-05-16. Test count is now 115 (was 94 baseline).
+D011 startup guard (TASK-007) in place. Paper mode RiskManager wired (TASK-006).
+ResearchBacktester net Sharpe added (TASK-008). BinanceExchange retry/backoff added (TASK-009).
+Env var contract aligned (TASK-010). Dashboard test suite added (TASK-011).
+TASK-012 (documentation reconciliation) completed at 2026-05-17.
+docs/setup.md and docs/architecture.md corrections applied. All gates passing.
 
 ## ACTIVE_AREA
 

@@ -16,7 +16,7 @@ independent risk assessment and extended strategy validation.
 bot/
 ├── dashboard/       Local dashboard service layer
 ├── config/          Configuration loading (Pydantic AppSettings)
-├── core/            TradingEngine, Portfolio, Backtester, ResearchBacktester, DataFeed, Logging
+├── core/            TradingEngine, Portfolio, Backtester, ResearchBacktester, BacktestResult, DataFeed, Logging
 ├── data/            BacktestRunner (CSV), HistoryDownloader (Binance → CSV)
 ├── exchanges/       Exchange ABC, PaperExchange, BinanceExchange
 ├── indicators/      EMA, RSI, MACD, Bollinger Bands

@@ -1,61 +1,47 @@
-# Active Task
-
-## TASK-ID: TASK-011
+## TASK-ID: TASK-012
 
 State: REVIEW_PASSED
 Priority: MEDIUM
-Type: TEST
+Type: DOCS
 Owner: codex
-Source Feature: T012 -- feature.md F013
+Source Feature: T013 -- feature.md IMPLEMENTATION_AUDIT, Documentation
 Source File: feature.md
 Created At: 2026-05-16
-Claimed At: 2026-05-16
+Claimed At: 2026-05-17
 
 ### Objective
 
-Add a dedicated automated test suite for `dashboard_server.py`. The dashboard is
-currently operative locally but has no automated test coverage. This task adds smoke
-tests that exercise the HTTP endpoints without requiring a live Binance connection.
-
-Note: Docker packaging of the dashboard is deferred to a follow-up; this task covers
-tests only.
+Reconcile stale documentation and memory drift. `README.md` is current, but
+`docs/setup.md` and `docs/architecture.md` may still describe stale module paths,
+outdated stack versions, or removed features. This task audits and aligns those files
+with the current codebase state without introducing new content.
 
 ### Acceptance Criteria
 
 - `python scripts/validate.py` exits 0.
-- pytest passes with the new tests included (previous 94 tests unaffected).
-- `tests/test_dashboard.py` (or equivalent) exists.
-- At minimum, the following endpoints return HTTP 200 in test mode:
-  - GET `/` (dashboard HTML)
-  - GET `/api/status`
-  - GET `/api/portfolio`
-  - GET `/api/config`
-- Tests use `httpx` (already a dev dependency via pytest-asyncio ecosystem) or
-  `starlette.testclient` / similar; mock or stub any Binance API calls.
-- Tests do not require a running Binance connection or real API keys.
-- Tests do not start the full TradingEngine loop; they test the HTTP layer only.
-- ruff and mypy pass on the new test file.
+- pytest passes with no regressions.
+- `docs/setup.md` accurately describes the current setup procedure, current env var
+  names, and current dependency versions (cross-check with `requirements.txt`).
+- `docs/architecture.md` accurately describes the current module structure
+  (cross-check with `bot/` directory layout and `CLAUDE.md` ARCHITECTURE section).
+- Any reference to modules, commands, or configuration keys that no longer exist
+  is removed or corrected.
+- No new documentation sections are added; scope is corrections only.
+- `workflow/memory/PROJECT-STATE.md` and `workflow/memory/ACTIVE-TASKS.md` are
+  updated to reflect the current task baseline (TASK-006..TASK-013 now pending).
 
 ### Constraints
 
-- Do not modify `feature.md`, `CLAUDE.md`, `docs/`, `workflow/`, `.github/`,
-  `Dockerfile`, `.dockerignore`, `requirements.txt`, `config.yaml`, `.env`,
-  `.gitignore`, `mypy.ini`.
-- Do not modify `dashboard_server.py` unless a small, non-behavioral change is
-  required to make it testable (e.g., extracting app instance). If modification
-  is required, document the change and its rationale.
-- Add test-only dependencies to `requirements-dev.txt` only if not already present.
+- Do not modify `feature.md`, `CLAUDE.md`, `.github/`, `Dockerfile`, `.dockerignore`,
+  `requirements*.txt`, `config.yaml`, `.env`, `.gitignore`, `mypy.ini`, `pytest.ini`,
+  `ruff.toml`, or any file under `bot/` or `tests/`.
+- Scope is corrections only -- do not expand documentation scope.
 - Do not commit. Do not push.
 - Report every changed file and every command executed.
 
 ### Files Likely Involved
 
-- `tests/test_dashboard.py` -- new file
-- `dashboard_server.py` -- read only (possible minor refactor if required)
-- `requirements-dev.txt` -- add `httpx` if not already present
-
-### Lifecycle Log
-
-- Generated from feature.md T012 by architect (IDLE) at 2026-05-16.
-- Claimed at 2026-05-16 by architect during /start-work execution.
-- Transitioned to CODEX_RUNNING at 2026-05-16.
+- `docs/setup.md` -- align with current env vars, commands, versions
+- `docs/architecture.md` -- align with current module layout
+- `workflow/memory/PROJECT-STATE.md` -- update task baseline
+- `workflow/memory/ACTIVE-TASKS.md` -- update with newly generated tasks

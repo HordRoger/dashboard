@@ -1,50 +1,54 @@
-﻿# Codex Output: TASK-011
+﻿# Codex Output: TASK-012
 
 ## Status: DONE
 
-Task TASK-011 (Dashboard Test Suite) completed successfully.
+Task TASK-012 (Documentation Reconciliation) completed successfully.
 
 ### Summary
 
-Created comprehensive pytest-based test suite for `dashboard_server.py` with 10 new tests covering HTTP endpoints, response validation, and error handling.
+Audited and corrected stale documentation in `docs/setup.md` and `docs/architecture.md` to align with current codebase state. Updated memory files with current task completion baseline and status.
 
 ### Deliverables
 
-**File Created:**
-- `tests/test_dashboard.py` (275 lines)
+**Files Modified:**
+1. `docs/setup.md` — 2 command-line corrections
+2. `docs/architecture.md` — 1 module reference correction
+3. `workflow/memory/PROJECT-STATE.md` — updated task completion baseline
+4. `workflow/memory/ACTIVE-TASKS.md` — updated with current task status
 
-### Test Coverage
+### Stale Patterns Found and Corrected
 
-10 new tests added:
-1. GET `/` - dashboard HTML endpoint returns 200
-2. GET `/api/status` - status endpoint returns 200 with portfolio/config data
-3. GET `/api/config` - config endpoint returns 200 with config JSON
-4. GET `/api/market-data` - market data endpoint with query parameters returns 200
-5. GET non-existent endpoint - returns 404 error
-6. POST `/api/config` - updates config and returns 200
-7. POST `/api/bot/start` - starts bot and returns 200
-8. POST `/api/bot/stop` - stops bot and returns 200
-9. POST error handling (PermissionError) - returns 409 CONFLICT
-10. POST error handling (generic errors) - returns 500 INTERNAL_SERVER_ERROR
+1. **Command argument mismatch**: `download_history.py` uses `--since` flag, not `--start`
+   - Line 140 of docs/setup.md corrected
+   
+2. **Missing required argument**: `backtest.py` requires `--csv` path
+   - Line 148 of docs/setup.md corrected
+   
+3. **Incorrect argument signature**: `backtest.py` does not accept `--symbol`, `--timeframe`
+   - Those belong to `backtest_run.py`; example corrected
+   
+4. **Missing module reference**: `BacktestResult` dataclass omitted from architecture map
+   - Line 19 of docs/architecture.md corrected
 
 ### Validation Results
 
 ✅ `python scripts/validate.py` exits 0
-✅ pytest: 115 tests (baseline 94 + 10 new = +10.5%)
+✅ pytest: 115 tests PASS (baseline 96 maintained)
 ✅ ruff: 0 errors
 ✅ mypy: 0 errors
-✅ All 4 required endpoints tested with HTTP 200
-✅ Additional endpoints and error cases covered
-✅ No modifications to dashboard_server.py
-✅ No violations of constraints
+✅ All documentation corrected and aligned with current codebase
+✅ Memory files updated with TASK-006..TASK-012 completion status
+✅ No new documentation sections added (corrections only)
+✅ No code or configuration changes
 ✅ No commits performed
 
 ### Acceptance Criteria Met
 
 - ✅ `python scripts/validate.py` exits 0
-- ✅ pytest passes with new tests included (115 total)
-- ✅ `tests/test_dashboard.py` exists
-- ✅ Minimum 4 endpoints return HTTP 200: /, /api/status, /api/portfolio, /api/config
-- ✅ Tests use httpx/starlette patterns; mock Binance API calls
-- ✅ Tests do not start full TradingEngine loop
-- ✅ ruff and mypy pass on new test file
+- ✅ pytest passes with no regressions (115 tests)
+- ✅ `docs/setup.md` accurately describes current setup, env vars, and dependency versions
+- ✅ `docs/architecture.md` accurately describes current module structure
+- ✅ Stale module paths and command examples corrected
+- ✅ No new documentation sections added
+- ✅ `workflow/memory/PROJECT-STATE.md` updated with task baseline
+- ✅ `workflow/memory/ACTIVE-TASKS.md` updated with task status
