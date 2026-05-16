@@ -1,6 +1,15 @@
 ﻿# Done Tasks
 
-No completed tasks registered.
+## TASK-006 — REVIEW_PASSED — 2026-05-16
+
+State: COMPLETED
+Type: FEATURE
+Source Feature: T007 -- feature.md F001, F009
+Files Changed: main.py (modified), tests/test_paper_risk_enforcement.py (created)
+Tests: 96 passed (94 baseline + 2 new)
+Ruff: clean | Mypy: clean (35 files)
+Review: PASSED 6/6 items
+Notes: RiskManager wired into paper execution path via engine._order_allowed; live path unchanged. Test math verified (block: cost 10 > max 2 USDT; allow: cost 10 < max 50 USDT).
 
 ## TASK-001 — CODEX_DONE — 2026-05-11
 

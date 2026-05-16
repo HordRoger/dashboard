@@ -370,3 +370,439 @@ required by D011 Gate 4.
 - Review phase started at 2026-05-16 (claude-code orchestrator). State REVIEW_RUNNING.
 - Reviewer returned REVIEW_PASSED with 14/14 checklist items at 2026-05-16. D011 Gate 4
   satisfied. State COMPLETED. Gate set to REVIEW_PASSED. Commit deferred per policy.
+
+
+## TASK-ID: TASK-006
+
+State: COMPLETED
+Priority: HIGH
+Type: FEATURE
+Owner: codex
+Source Feature: T007 -- feature.md F001, F009
+Source File: feature.md
+Created At: 2026-05-16
+Claimed At: 2026-05-16
+Codex Started At: 2026-05-16
+Codex Completed At: 2026-05-16
+Review Started At: 2026-05-16
+Completed At: 2026-05-16
+
+### Objective
+
+Wire `RiskManager` into the paper trading execution path so that paper mode enforces
+the same order gates as live mode. Currently `RiskManager` is called before live orders
+but skipped in paper mode, meaning paper results do not reflect actual risk limits.
+
+### Acceptance Criteria
+
+- `python scripts/validate.py` exits 0.
+- pytest passes with no regressions (current baseline: 94 tests).
+- `RiskManager.check()` (or equivalent gate) is called in the paper execution path
+  before `PaperExchange.place_order()` simulates a fill.
+- A new or updated test verifies that an order exceeding a risk limit (e.g.,
+  `max_position_pct`) is blocked in paper mode and does NOT result in a fill.
+- The live execution path is unchanged.
+- No changes to the `RiskManager` public interface or default risk parameters.
+
+### Constraints
+
+- Do not modify `feature.md`, `CLAUDE.md`, `docs/`, `workflow/`, `.github/`,
+  `Dockerfile`, `.dockerignore`, `requirements.txt`, `requirements-dev.txt`,
+  `config.yaml`, `.env`, `.env.example`, `.gitignore`, `mypy.ini`.
+- Do not change risk parameter defaults or RiskManager logic itself.
+- Do not commit. Do not push.
+- Report every changed file and every command executed.
+
+### Files Likely Involved
+
+- `bot/core/engine.py` -- where live/paper branching likely occurs
+- `bot/exchanges/paper_exchange.py` -- paper order execution
+- `bot/risk/risk_manager.py` -- read only; understand the check interface
+- `tests/` -- new or updated test for paper risk enforcement
+
+### Lifecycle Log
+
+- Generated from feature.md T007 by architect (IDLE) at 2026-05-16.
+- Transitioned to CODEX_RUNNING at 2026-05-16.
+- Codex Runner completed at 2026-05-16. main.py modified (RiskManager wired into paper branch), tests/test_paper_risk_enforcement.py created (2 new tests). pytest 96/96, ruff 0, mypy 0. Transitioned to CODEX_DONE. Gate set to LOCKED_BY_REVIEW.
+- Review phase started at 2026-05-16. State REVIEW_RUNNING.
+- Reviewer returned REVIEW_PASSED with 6/6 checklist items at 2026-05-16. RiskManager gate wired end-to-end in paper path via engine._order_allowed; live path unchanged; test math verified correct. State COMPLETED. Gate set to REVIEW_PASSED.
+
+
+## TASK-ID: TASK-007
+
+State: PENDING
+Priority: HIGH
+Type: FEATURE
+Owner: codex
+Source Feature: T008 -- feature.md F002, NON_FUNCTIONAL_REQUIREMENTS
+Source File: feature.md
+Created At: 2026-05-16
+
+### Objective
+
+Add a startup guard that enforces D011 live-readiness gates at runtime. When the bot
+starts with `mode: live`, it must check whether minimum readiness conditions are met
+and emit a clear warning (or optionally refuse to start) if they are not. Paper and
+backtest mode are unaffected.
+
+### Acceptance Criteria
+
+- `python scripts/validate.py` exits 0.
+- pytest passes with no regressions.
+- At startup with `mode: live`, the engine checks for a readiness gate file or config
+  flag and logs a WARNING (at minimum) if the gate is not satisfied.
+- The warning message references D011 by name and lists which gates are unmet.
+- A new test covers the startup path: live mode with missing readiness gate emits the
+  expected warning; paper mode does not.
+- Paper and backtest startup paths are unchanged.
+- No hard crash on unmet gates unless a `live_readiness_strict: true` config key is set
+  (default: false -- warn only).
+
+### Constraints
+
+- Do not modify `feature.md`, `CLAUDE.md`, `docs/`, `workflow/`, `.github/`,
+  `Dockerfile`, `.dockerignore`, `requirements*.txt`, `config.yaml`, `.env`,
+  `.gitignore`, `mypy.ini`.
+- Do not modify the D011 policy document itself.
+- Do not commit. Do not push.
+- Report every changed file and every command executed.
+
+### Files Likely Involved
+
+- `bot/core/engine.py` -- startup sequence
+- `bot/config/settings.py` -- possibly add `live_readiness_strict` flag
+- `config.yaml` -- add `live_readiness_strict: false` entry if settings.py adds the field
+- `tests/` -- new test for startup guard
+
+### Lifecycle Log
+
+- Generated from feature.md T008 by architect (IDLE) at 2026-05-16.
+
+
+## TASK-ID: TASK-008
+
+State: PENDING
+Priority: HIGH
+Type: FEATURE
+Owner: codex
+Source Feature: T009 -- feature.md F004, NON_FUNCTIONAL_REQUIREMENTS
+Source File: feature.md
+Created At: 2026-05-16
+
+### Objective
+
+Add `net_annualized_sharpe_ratio` to `ResearchBacktester` output. This metric is the
+canonical live-readiness instrument per D010/D011 Gate 1. It must be computed from the
+net equity curve (after fees and slippage), annualized using the same timeframe-aware
+scaling already used in the standard backtester.
+
+### Acceptance Criteria
+
+- `python scripts/validate.py` exits 0.
+- pytest passes with no regressions.
+- `ResearchBacktester.run()` returns a dict that includes the key
+  `net_annualized_sharpe_ratio` (float).
+- The value is computed from the net equity path (not gross).
+- The annualization factor uses the same timeframe-to-periods scaling as the standard
+  `Backtester` (verify in code before replicating).
+- `scripts/backtest.py` (or the relevant entry point for research mode) prints
+  `net_annualized_sharpe_ratio` in its output report.
+- A new or updated test asserts that the field exists and is a float in the result dict.
+- Existing output keys (`gross_return_pct`, `net_return_pct`, etc.) are unchanged.
+
+### Constraints
+
+- Do not modify `feature.md`, `CLAUDE.md`, `docs/`, `workflow/`, `.github/`,
+  `Dockerfile`, `.dockerignore`, `requirements*.txt`, `config.yaml`, `.env`,
+  `.gitignore`, `mypy.ini`.
+- Do not change existing ResearchBacktester output keys.
+- Do not commit. Do not push.
+- Report every changed file and every command executed.
+
+### Files Likely Involved
+
+- `bot/core/research_backtester.py` -- add net Sharpe computation
+- `scripts/backtest.py` -- print new metric in report
+- `tests/` -- new or updated test asserting the field exists
+
+### Lifecycle Log
+
+- Generated from feature.md T009 by architect (IDLE) at 2026-05-16.
+
+
+## TASK-ID: TASK-009
+
+State: PENDING
+Priority: HIGH
+Type: FEATURE
+Owner: codex
+Source Feature: T010 -- feature.md F002, NON_FUNCTIONAL_REQUIREMENTS
+Source File: feature.md
+Created At: 2026-05-16
+
+### Objective
+
+Add retry logic with exponential backoff to live order placement in `BinanceExchange`.
+Currently retry/backoff covers OHLCV fetches (3 attempts, 2s base) but order placement
+fails immediately on transient network or exchange errors. The retry pattern must match
+the existing OHLCV retry implementation.
+
+### Acceptance Criteria
+
+- `python scripts/validate.py` exits 0.
+- pytest passes with no regressions.
+- `BinanceExchange.place_order()` retries on transient ccxt errors:
+  `ccxt.NetworkError`, `ccxt.ExchangeNotAvailable`, `ccxt.RequestTimeout`.
+- Max 3 attempts, exponential backoff with 2s base (matches OHLCV retry).
+- Permanent errors (`ccxt.InsufficientFunds`, `ccxt.InvalidOrder`,
+  `ccxt.AuthenticationError`) are NOT retried -- they propagate immediately.
+- Each retry attempt is logged at WARNING level with attempt number and error.
+- A new test mocks the ccxt client to raise a transient error on the first call and
+  succeed on the second; verifies that the order is placed and no exception is raised.
+- A new test verifies that a permanent error propagates without retry.
+
+### Constraints
+
+- Do not modify `feature.md`, `CLAUDE.md`, `docs/`, `workflow/`, `.github/`,
+  `Dockerfile`, `.dockerignore`, `requirements*.txt`, `config.yaml`, `.env`,
+  `.gitignore`, `mypy.ini`.
+- Do not modify `PaperExchange` or the OHLCV retry logic (reuse pattern, don't refactor).
+- Do not commit. Do not push.
+- Report every changed file and every command executed.
+
+### Files Likely Involved
+
+- `bot/exchanges/binance_exchange.py` -- add order placement retry
+- `tests/` -- new tests for retry and non-retry behavior
+
+### Lifecycle Log
+
+- Generated from feature.md T010 by architect (IDLE) at 2026-05-16.
+
+
+## TASK-ID: TASK-010
+
+State: PENDING
+Priority: HIGH
+Type: DOCS
+Owner: codex
+Source Feature: T011 -- feature.md F002, NON_FUNCTIONAL_REQUIREMENTS
+Source File: feature.md
+Created At: 2026-05-16
+
+### Objective
+
+Align the documented environment variable contract with runtime behavior. The runtime
+reads nested pydantic-settings names (e.g., `EXCHANGE__API_KEY`) but older docs and
+`.env.example` reference friendlier aliases (`BINANCE_API_KEY`). This task audits and
+corrects documentation only; no runtime code changes.
+
+### Acceptance Criteria
+
+- `python scripts/validate.py` exits 0 (docs-only change, gates must remain green).
+- pytest passes with no regressions.
+- `.env.example` documents the authoritative env var names as read by the runtime
+  (verify by inspecting `bot/config/settings.py` field definitions and their
+  `validation_alias` / `env` settings).
+- `docs/setup.md` is updated to match the authoritative names.
+- If any other doc file (e.g., `docs/architecture.md`, `README.md`) references
+  old-style env var names, those are corrected.
+- A comment in `.env.example` explains the `EXCHANGE__` prefix convention.
+- No source code in `bot/` is modified unless a comment or docstring contains a
+  stale env var name (docstring fixes only, no logic changes).
+
+### Constraints
+
+- Do not modify `feature.md`, `CLAUDE.md`, `workflow/`, `.github/`,
+  `Dockerfile`, `.dockerignore`, `requirements*.txt`, `mypy.ini`, `pytest.ini`,
+  `ruff.toml`, `.gitignore`.
+- Do not change runtime behavior. Documentation fixes only.
+- Do not commit. Do not push.
+- Report every changed file and every command executed.
+
+### Files Likely Involved
+
+- `.env.example` -- update with authoritative names and prefix explanation
+- `docs/setup.md` -- update env var table or instructions
+- `README.md` -- update if env var names are mentioned
+- `bot/config/settings.py` -- read only; source of truth for field/alias names
+
+### Lifecycle Log
+
+- Generated from feature.md T011 by architect (IDLE) at 2026-05-16.
+
+
+## TASK-ID: TASK-011
+
+State: PENDING
+Priority: MEDIUM
+Type: TEST
+Owner: codex
+Source Feature: T012 -- feature.md F013
+Source File: feature.md
+Created At: 2026-05-16
+
+### Objective
+
+Add a dedicated automated test suite for `dashboard_server.py`. The dashboard is
+currently operative locally but has no automated test coverage. This task adds smoke
+tests that exercise the HTTP endpoints without requiring a live Binance connection.
+
+Note: Docker packaging of the dashboard is deferred to a follow-up; this task covers
+tests only.
+
+### Acceptance Criteria
+
+- `python scripts/validate.py` exits 0.
+- pytest passes with the new tests included (previous 94 tests unaffected).
+- `tests/test_dashboard.py` (or equivalent) exists.
+- At minimum, the following endpoints return HTTP 200 in test mode:
+  - GET `/` (dashboard HTML)
+  - GET `/api/status`
+  - GET `/api/portfolio`
+  - GET `/api/config`
+- Tests use `httpx` (already a dev dependency via pytest-asyncio ecosystem) or
+  `starlette.testclient` / similar; mock or stub any Binance API calls.
+- Tests do not require a running Binance connection or real API keys.
+- Tests do not start the full TradingEngine loop; they test the HTTP layer only.
+- ruff and mypy pass on the new test file.
+
+### Constraints
+
+- Do not modify `feature.md`, `CLAUDE.md`, `docs/`, `workflow/`, `.github/`,
+  `Dockerfile`, `.dockerignore`, `requirements.txt`, `config.yaml`, `.env`,
+  `.gitignore`, `mypy.ini`.
+- Do not modify `dashboard_server.py` unless a small, non-behavioral change is
+  required to make it testable (e.g., extracting app instance). If modification
+  is required, document the change and its rationale.
+- Add test-only dependencies to `requirements-dev.txt` only if not already present.
+- Do not commit. Do not push.
+- Report every changed file and every command executed.
+
+### Files Likely Involved
+
+- `tests/test_dashboard.py` -- new file
+- `dashboard_server.py` -- read only (possible minor refactor if required)
+- `requirements-dev.txt` -- add `httpx` if not already present
+
+### Lifecycle Log
+
+- Generated from feature.md T012 by architect (IDLE) at 2026-05-16.
+
+
+## TASK-ID: TASK-012
+
+State: PENDING
+Priority: MEDIUM
+Type: DOCS
+Owner: codex
+Source Feature: T013 -- feature.md IMPLEMENTATION_AUDIT, Documentation
+Source File: feature.md
+Created At: 2026-05-16
+
+### Objective
+
+Reconcile stale documentation and memory drift. `README.md` is current, but
+`docs/setup.md` and `docs/architecture.md` may still describe stale module paths,
+outdated stack versions, or removed features. This task audits and aligns those files
+with the current codebase state without introducing new content.
+
+### Acceptance Criteria
+
+- `python scripts/validate.py` exits 0.
+- pytest passes with no regressions.
+- `docs/setup.md` accurately describes the current setup procedure, current env var
+  names, and current dependency versions (cross-check with `requirements.txt`).
+- `docs/architecture.md` accurately describes the current module structure
+  (cross-check with `bot/` directory layout and `CLAUDE.md` ARCHITECTURE section).
+- Any reference to modules, commands, or configuration keys that no longer exist
+  is removed or corrected.
+- No new documentation sections are added; scope is corrections only.
+- `workflow/memory/PROJECT-STATE.md` and `workflow/memory/ACTIVE-TASKS.md` are
+  updated to reflect the current task baseline (TASK-006..TASK-013 now pending).
+
+### Constraints
+
+- Do not modify `feature.md`, `CLAUDE.md`, `.github/`, `Dockerfile`, `.dockerignore`,
+  `requirements*.txt`, `config.yaml`, `.env`, `.gitignore`, `mypy.ini`, `pytest.ini`,
+  `ruff.toml`, or any file under `bot/` or `tests/`.
+- Scope is corrections only -- do not expand documentation scope.
+- Do not commit. Do not push.
+- Report every changed file and every command executed.
+
+### Files Likely Involved
+
+- `docs/setup.md` -- align with current env vars, commands, versions
+- `docs/architecture.md` -- align with current module layout
+- `workflow/memory/PROJECT-STATE.md` -- update task baseline
+- `workflow/memory/ACTIVE-TASKS.md` -- update with newly generated tasks
+
+### Lifecycle Log
+
+- Generated from feature.md T013 by architect (IDLE) at 2026-05-16.
+
+
+## TASK-ID: TASK-013
+
+State: PENDING
+Priority: MEDIUM
+Type: FEATURE
+Owner: codex
+Source Feature: T014 -- feature.md F002, NON_FUNCTIONAL_REQUIREMENTS
+Source File: feature.md
+Created At: 2026-05-16
+
+### Objective
+
+Add a lightweight live-readiness evidence capture mechanism. D011 Gate 3 requires
+30 consecutive days of paper trading before live mode is eligible. Gate 5 requires
+explicit operator sign-off. Neither gate has a concrete, machine-readable tracking
+artifact today. This task introduces a `live_readiness.json` evidence file that
+records paper-trading start date and operator approval status.
+
+### Objective (detailed)
+
+The file is written/updated by a new CLI command or script. It is gitignored (like
+`portfolio_state.json`). The startup guard (TASK-007, Gate 3/5) can read it to
+determine whether gates are satisfied.
+
+### Acceptance Criteria
+
+- `python scripts/validate.py` exits 0.
+- pytest passes with no regressions.
+- `scripts/record_readiness.py` (or `python main.py --record-paper-start` flag)
+  creates or updates `live_readiness.json` in the project root with fields:
+  - `paper_start_date` (ISO date string, set once)
+  - `operator_approval` (bool, default false)
+  - `operator_notes` (string, optional)
+  - `last_updated` (ISO datetime)
+- A second invocation with `--approve` (or equivalent) sets `operator_approval: true`
+  and records a note.
+- `live_readiness.json` is added to `.gitignore`.
+- The startup guard introduced in TASK-007 (if already implemented) or a stub check
+  reads `live_readiness.json` and evaluates Gate 3 (paper_start_date + 30 days <=
+  today) and Gate 5 (operator_approval == true).
+- A new test creates a mock `live_readiness.json` and verifies the gate evaluation
+  logic returns the expected pass/fail result.
+- ruff and mypy pass on all new files.
+
+### Constraints
+
+- Do not modify `feature.md`, `CLAUDE.md`, `docs/`, `workflow/`, `.github/`,
+  `Dockerfile`, `.dockerignore`, `requirements.txt`, `config.yaml`, `.env`,
+  `mypy.ini`, `pytest.ini`, `ruff.toml`.
+- `live_readiness.json` must be gitignored.
+- Do not commit. Do not push.
+- Report every changed file and every command executed.
+
+### Files Likely Involved
+
+- `scripts/record_readiness.py` -- new file (or extend `main.py` with a flag)
+- `.gitignore` -- add `live_readiness.json`
+- `bot/core/engine.py` -- read `live_readiness.json` in startup guard (if TASK-007 done)
+- `tests/` -- new test for gate evaluation logic
+
+### Lifecycle Log
+
+- Generated from feature.md T014 by architect (IDLE) at 2026-05-16.

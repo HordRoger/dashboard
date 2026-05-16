@@ -13,9 +13,11 @@ from bot.config.settings import load_settings
 from bot.core.engine import TradingEngine
 from bot.core.logging_config import setup_logging
 from bot.core.portfolio import Portfolio
+from bot.exchanges.base import Exchange
 from bot.exchanges.paper_exchange import PaperExchange
 from bot.notifications.telegram_notifier import TelegramNotifier
 from bot.persistence.trade_logger import TradeLogger
+from bot.risk.risk_manager import RiskManager
 
 
 def timeframe_to_seconds(timeframe: str) -> int:
@@ -37,12 +39,17 @@ async def build_engine(
     from bot.data.backtest_runner import build_strategy
     strategy = build_strategy(settings.strategy.name, settings.strategy.params)
 
-    risk_manager = None
     portfolio_state_path: str | None = None
+    exchange: Exchange
     if settings.mode == "paper":
         exchange = PaperExchange(
             initial_balance_usdt=settings.paper_trading.initial_balance_usdt,
             default_symbol=settings.exchange.symbol,
+        )
+        risk_manager = RiskManager(
+            max_position_pct=settings.live_trading.max_position_pct,
+            max_daily_loss_pct=settings.live_trading.max_daily_loss_pct,
+            max_drawdown_pct=settings.live_trading.max_drawdown_pct,
         )
         if reset_portfolio and os.path.exists(_PORTFOLIO_STATE_FILE):
             os.remove(_PORTFOLIO_STATE_FILE)
@@ -53,7 +60,6 @@ async def build_engine(
         portfolio_state_path = _PORTFOLIO_STATE_FILE
     elif settings.mode == "live":
         from bot.exchanges.binance_exchange import BinanceExchange
-        from bot.risk.risk_manager import RiskManager
 
         if not settings.exchange.api_key or not settings.exchange.api_secret:
             raise ValueError("api_key e api_secret richiesti per live mode")
