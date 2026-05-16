@@ -1,31 +1,37 @@
-# Codex Output — TASK-009 — 2026-05-16
+# Codex Output — TASK-010 — 2026-05-16
 
 ## Status: CODEX_DONE
 
 ## Files Modified
 
-1. `bot/exchanges/binance_exchange.py` — Added retry logic to `create_order()` with exponential backoff (3 attempts, 2s base). Transient errors (NetworkError, ExchangeNotAvailable, RequestTimeout) are retried; permanent errors (InsufficientFunds, InvalidOrder, AuthenticationError) propagate immediately. Each retry logged at WARNING level.
+1. `.env.example` (NEW) — Complete template with authoritative env var names (EXCHANGE__API_KEY, EXCHANGE__API_SECRET, TELEGRAM__TOKEN, TELEGRAM__CHAT_ID, etc.) and 15-line explanation of `__` delimiter convention.
 
-2. `tests/test_binance_exchange.py` — Added 2 new tests:
-   - `test_place_order_retries_on_transient_error()`: verifies retry on ccxt.NetworkError, succeeds on second attempt.
-   - `test_place_order_does_not_retry_on_permanent_error()`: verifies ccxt.InvalidOrder propagates immediately.
+2. `.env` — Updated with authoritative variable names (gitignored, not in git tracking).
+
+3. `docs/setup.md` — Updated configuration section with correct environment variable names.
+
+4. `docs/architecture.md` — Fixed stale `BINANCE_API_KEY` reference to `EXCHANGE__API_KEY`.
+
+5. `docs/deploy.md` — Updated docker-compose.yml example and env vars section with authoritative names.
+
+6. `README.md` — Corrected environment variables section with authoritative names and convention documentation.
 
 ## Validation Results
 
-- pytest: 105/105 PASS (103 baseline + 2 new)
+- pytest: 105/105 PASS (no regressions)
 - ruff: 0 errors
 - mypy: 0 errors (35 source files)
 - python scripts/validate.py: exit 0
 
 ## Commands Executed
 
-- python scripts/validate.py (final gate check)
-- pytest (full suite)
-- git status --short (scope check)
+- python scripts/validate.py (final gate check, exit 0)
+- pytest (full suite, 105/105)
+- git status --short (scope check: only docs files)
 
 ## Constraints Respected
 
-- PaperExchange not modified
-- OHLCV retry logic not modified (pattern reused)
-- No protected files touched
-- No commit, no push
+- No source code modifications in `bot/`
+- No runtime behavior changes
+- Documentation-only changes
+- All acceptance criteria satisfied (11/11)

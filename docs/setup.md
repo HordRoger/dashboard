@@ -1,4 +1,4 @@
-﻿# Setup Guide
+# Setup Guide
 
 ## Warning
 
@@ -27,19 +27,25 @@ pip install -r requirements-dev.txt   # dev and test tools
 
 ### 1. Set environment variables
 
-Copy `.env` to a local file and fill in your credentials:
+Copy `.env.example` to `.env` and fill in your credentials:
 
 ```bash
-cp .env .env.local
+cp .env.example .env
 ```
 
-Or create `.env` directly:
+The `.env` file uses the double-underscore (`__`) convention for nested configuration.
+For example, `EXCHANGE__API_KEY` sets the API key for the exchange configuration section.
 
-```
-BINANCE_API_KEY=your_key_here
-BINANCE_API_SECRET=your_secret_here
-TELEGRAM_BOT_TOKEN=your_token_here    # optional
-TELEGRAM_CHAT_ID=your_chat_id_here    # optional
+Edit `.env` with your credentials:
+
+```env
+# Binance Exchange Configuration
+EXCHANGE__API_KEY=your_key_here
+EXCHANGE__API_SECRET=your_secret_here
+
+# Telegram Notifications (optional)
+TELEGRAM__TOKEN=your_token_here
+TELEGRAM__CHAT_ID=your_chat_id_here
 ```
 
 The `.env` file is gitignored. Never commit it.
@@ -115,7 +121,7 @@ an explicit live confirmation before manual or continuous execution.
 
 ## Run Live Trading (high-risk)
 
-1. Set real Binance API keys in `.env`.
+1. Set real Binance API keys in `.env` (via `EXCHANGE__API_KEY` and `EXCHANGE__API_SECRET`).
 2. Set `mode: live` and `testnet: false` in config.yaml.
 3. Review and tighten risk limits (`max_position_pct`, `max_daily_loss_pct`,
    `max_drawdown_pct`) before enabling.

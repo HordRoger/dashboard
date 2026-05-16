@@ -1,5 +1,28 @@
 ﻿# Done Tasks
 
+## TASK-010 — REVIEW_PASSED — 2026-05-16
+
+State: COMPLETED
+Source Feature: T011 -- feature.md F002, NON_FUNCTIONAL_REQUIREMENTS
+Files Changed: .env.example (new), .env (updated), docs/setup.md, docs/architecture.md, docs/deploy.md, README.md
+Commands Run:
+  - python scripts/validate.py (exit 0)
+  - pytest (105/105 PASS)
+Test Results: 105 passed (baseline maintained, no regressions)
+Decision: PASS
+Checklist:
+  1. .env.example exists with authoritative names -- PASS
+  2. .env.example has __ convention explanation comment block -- PASS
+  3. docs/setup.md updated with correct env var names -- PASS
+  4. docs/architecture.md has correct names (not BINANCE_API_KEY) -- PASS
+  5. docs/deploy.md uses correct names and explains convention -- PASS
+  6. README.md env section uses correct names -- PASS
+  7. No source code in bot/ modified -- PASS
+  8. All acceptance criteria satisfied (11/11) -- PASS
+  9. pytest 105/105 (no regressions) -- PASS
+  10. git status shows only docs files modified -- PASS
+Reviewer Notes: Documentation audit complete. Env var names match AppSettings with env_nested_delimiter="__". All three doc files (README, setup.md, architecture.md, deploy.md) consistently use new names. No source code changes.
+
 ## TASK-009 — REVIEW_PASSED — 2026-05-16
 
 State: COMPLETED

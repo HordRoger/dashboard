@@ -22,13 +22,14 @@ git clone <repo-url> trading-bot
 cd trading-bot
 ```
 
-Create a `.env` file with your credentials:
+Create a `.env` file with your credentials using the double-underscore convention for
+nested configuration:
 
 ```env
-BINANCE_API_KEY=your_key_here
-BINANCE_API_SECRET=your_secret_here
-TELEGRAM_BOT_TOKEN=your_token_here    # optional
-TELEGRAM_CHAT_ID=your_chat_id_here    # optional
+EXCHANGE__API_KEY=your_key_here
+EXCHANGE__API_SECRET=your_secret_here
+TELEGRAM__TOKEN=your_token_here    # optional
+TELEGRAM__CHAT_ID=your_chat_id_here    # optional
 ```
 
 The `.env` file is gitignored. Never commit it.
@@ -37,12 +38,15 @@ The `.env` file is gitignored. Never commit it.
 
 | Variable | Required for | Notes |
 |---|---|---|
-| BINANCE_API_KEY | live mode | Binance spot API key |
-| BINANCE_API_SECRET | live mode | Binance spot API secret |
-| TELEGRAM_BOT_TOKEN | notifications only | optional |
-| TELEGRAM_CHAT_ID | notifications only | optional |
+| EXCHANGE__API_KEY | live mode | Binance spot API key |
+| EXCHANGE__API_SECRET | live mode | Binance spot API secret |
+| TELEGRAM__TOKEN | notifications only | optional |
+| TELEGRAM__CHAT_ID | notifications only | optional |
 | MODE | override only | Set to `live` to override config.yaml mode setting |
-| TESTNET | override only | Set to `false` to disable Binance testnet in live mode |
+| LIVE_TRADING__TESTNET | override only | Set to `false` to disable Binance testnet in live mode |
+
+See `.env.example` for the complete list of configurable environment variables and an
+explanation of the double-underscore naming convention.
 
 ## docker-compose.yml
 
@@ -66,8 +70,8 @@ services:
 ```
 
 Note: `config.yaml` is baked into the image at build time. Use env vars in `.env` to
-override settings at runtime (`MODE=live`, `TESTNET=false`, etc.) since env vars take
-priority over `config.yaml`.
+override settings at runtime (`MODE=live`, `LIVE_TRADING__TESTNET=false`, etc.) since
+env vars take priority over `config.yaml`.
 
 ## Start
 
@@ -132,10 +136,10 @@ Backtest-only results are never sufficient to enable live mode.**
    max drawdown <= 20%), paper trading (>= 30 consecutive days, no critical errors),
    risk (RiskManager active), operations (this runbook + CI green), manual operator
    approval.
-2. In `.env`, set real `BINANCE_API_KEY` and `BINANCE_API_SECRET`.
+2. In `.env`, set real `EXCHANGE__API_KEY` and `EXCHANGE__API_SECRET`.
 3. In `.env`, add `MODE=live` to override the config.yaml mode setting.
-4. In `.env`, add `TESTNET=false` (or set `live_trading.testnet: false` in
-   `config.yaml`).
+4. In `.env`, add `LIVE_TRADING__TESTNET=false` (or set `live_trading.testnet: false`
+   in `config.yaml`).
 5. Review and tighten risk limits in `config.yaml` (`max_position_pct`,
    `max_daily_loss_pct`, `max_drawdown_pct`).
 6. On Binance: enable IP whitelisting on the API key; grant spot-only permissions;

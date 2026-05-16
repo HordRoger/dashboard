@@ -593,7 +593,7 @@ the existing OHLCV retry implementation.
 
 ## TASK-ID: TASK-010
 
-State: PENDING
+State: COMPLETED
 Priority: HIGH
 Type: DOCS
 Owner: codex

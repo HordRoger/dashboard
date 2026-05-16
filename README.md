@@ -89,22 +89,22 @@ strategy:
     slow_period: 20
 ```
 
-### Variabili ambiente attualmente lette dal codice
+### Variabili di ambiente
 
-Per la versione attuale del progetto, i nomi che il loader riconosce davvero sono:
+Il bot legge le credenziali e la configurazione dalle variabili di ambiente usando la
+convenzione del doppio underscore (`__`) per i campi annidati.
+
+Per le API Binance e le notifiche Telegram, usa:
 
 ```env
-MODE=paper
-EXCHANGE__API_KEY=
-EXCHANGE__API_SECRET=
-LIVE_TRADING__TESTNET=true
-TELEGRAM__ENABLED=false
-TELEGRAM__TOKEN=
-TELEGRAM__CHAT_ID=
+EXCHANGE__API_KEY=your_binance_api_key
+EXCHANGE__API_SECRET=your_binance_api_secret
+TELEGRAM__TOKEN=your_telegram_bot_token
+TELEGRAM__CHAT_ID=your_telegram_chat_id
 ```
 
-Nota importante: alcuni documenti interni più vecchi citano nomi più leggibili come
-`BINANCE_API_KEY` e `TELEGRAM_BOT_TOKEN`, ma **oggi il codice non li usa ancora**.
+Vedi `.env.example` per l'elenco completo e spiegazioni dettagliate della convenzione
+di naming.
 
 ## Strategie disponibili
 

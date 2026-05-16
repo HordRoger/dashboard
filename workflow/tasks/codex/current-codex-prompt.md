@@ -1,71 +1,89 @@
-# Codex Task: TASK-009 — Harden live order execution retries
+# Codex Task: TASK-010 — Align documented environment variable contract
 
 ## Context
 
-trading-bot is a cryptocurrency trading bot supporting Binance spot markets. It has retry logic with exponential backoff for OHLCV data fetches (3 attempts, 2s base) but order placement fails immediately on transient errors. This task hardens the live order execution path by adding the same retry pattern to order placement.
+trading-bot uses pydantic-settings which reads nested environment variable names like `EXCHANGE__API_KEY`. However, documentation and `.env.example` may still reference friendlier aliases like `BINANCE_API_KEY`. This task audits the runtime contract and aligns the documentation to match actual behavior.
 
 ## Objective
 
-Add retry logic with exponential backoff to live order placement in `BinanceExchange.place_order()`. The retry pattern must match the existing OHLCV retry implementation.
+Audit the environment variable contract by inspecting `bot/config/settings.py` for the authoritative field names and their `validation_alias` / `env` settings. Then update `.env.example`, `docs/setup.md`, and any other documentation files to document the correct env var names without runtime code changes.
 
 ## Acceptance Criteria
 
-1. `python scripts/validate.py` exits 0 (all three gates green: pytest, ruff, mypy).
-2. pytest passes with no regressions (current baseline: 103 tests).
-3. `BinanceExchange.place_order()` retries on transient ccxt errors:
-   - `ccxt.NetworkError`
-   - `ccxt.ExchangeNotAvailable`
-   - `ccxt.RequestTimeout`
-4. Max 3 attempts, exponential backoff with 2s base (same as OHLCV retry).
-5. Permanent errors do NOT retry and propagate immediately:
-   - `ccxt.InsufficientFunds`
-   - `ccxt.InvalidOrder`
-   - `ccxt.AuthenticationError`
-6. Each retry attempt is logged at WARNING level with attempt number and error message.
-7. A new test mocks the ccxt client to raise a transient error on the first call and succeed on the second; verifies that the order is placed and no exception is raised.
-8. A new test verifies that a permanent error propagates without retry.
+1. `python scripts/validate.py` exits 0 (documentation-only changes; all tests must pass).
+2. pytest passes with no regressions (current baseline: 105 tests).
+3. `.env.example` documents the authoritative env var names as used by the runtime.
+4. `.env.example` includes a comment explaining the `EXCHANGE__` (nested) prefix convention.
+5. `docs/setup.md` is updated to reference the correct env var names.
+6. `README.md` is checked for stale env var references and corrected if found.
+7. `docs/architecture.md` is checked for stale env var references and corrected if found.
+8. No source code in `bot/` is modified unless a comment or docstring contains a stale env var name (documentation fixes only).
+9. No runtime behavior is changed.
+10. `ruff check .` reports 0 errors.
+11. `mypy bot/` reports 0 errors.
 
 ## Implementation Guide
 
-### Step 1: Locate the reference retry pattern
+### Step 1: Audit the runtime contract
 
-- Find the OHLCV retry implementation in `bot/exchanges/` (likely in a method like `fetch_ohlcv()` or similar).
-- Note: the exact retry logic (attempt counter, sleep backoff, error classification).
+- Read `bot/config/settings.py` carefully.
+- Identify all pydantic Field definitions and their `validation_alias` / `env` settings.
+- Note the exact environment variable names the runtime expects (e.g., `EXCHANGE__API_KEY` vs `BINANCE_API_KEY`).
+- Create a mapping: field_name -> authoritative_env_var_name.
 
-### Step 2: Modify `BinanceExchange.place_order()`
+### Step 2: Update `.env.example`
 
-- Wrap the order placement call (the ccxt API call) in a retry loop.
-- Use the same attempt/backoff pattern as OHLCV.
-- On each transient error, log a WARNING with the attempt number and error.
-- On permanent errors, let them propagate immediately (no retry).
+- Read the current `.env.example`.
+- Replace all env var names with the authoritative ones from Step 1.
+- Add a comment block explaining the `EXCHANGE__` (nested) prefix convention and why it is used.
+- Ensure the file is valid and readable by a human operator.
 
-### Step 3: Add tests
+### Step 3: Update `docs/setup.md`
 
-- Create or extend `tests/test_binance_exchange.py` with two new tests:
-  1. `test_place_order_retries_on_transient_error()` — mock the ccxt client to raise a transient error on the first call, then succeed on the second; assert the order is placed.
-  2. `test_place_order_does_not_retry_on_permanent_error()` — mock the ccxt client to raise a permanent error; assert the error propagates immediately without retry.
+- Read the current `docs/setup.md`.
+- Find the section(s) that describe environment variables.
+- Update all env var names to match the authoritative contract.
+- Ensure consistency with the `.env.example` changes.
 
-### Step 4: Verify
+### Step 4: Check other docs
+
+- Search `README.md` for references to env var names (e.g., `BINANCE_API_KEY`).
+- Search `docs/architecture.md` for references to env var names.
+- Correct any stale references found.
+
+### Step 5: Check source code docstrings
+
+- Use grep to find any comment or docstring in `bot/` that mentions env var names.
+- If found and stale, update the docstring (documentation-only, no logic change).
+- Do NOT change source code logic, only documentation.
+
+### Step 6: Verify
 
 - Run `python scripts/validate.py` — must exit 0.
-- Run `pytest` — must pass (no regressions).
-- Check `git status --short` — only bot/exchanges/binance_exchange.py and tests/ should be modified.
+- Run `pytest` — must pass with no regressions.
+- Check `git status --short` — only documentation files should be modified.
 
 ## Constraints
 
-- Do not modify `feature.md`, `CLAUDE.md`, `docs/`, `workflow/`, `.github/`, `Dockerfile`, `.dockerignore`, `requirements*.txt`, `config.yaml`, `.env`, `.gitignore`, `mypy.ini`, or any file outside the allowed list.
-- Do not modify `PaperExchange` or the OHLCV retry logic — reuse the same pattern, don't refactor.
+- Do not modify `feature.md`, `CLAUDE.md`, `.github/`, `Dockerfile`, `.dockerignore`, `requirements*.txt`, `mypy.ini`, `pytest.ini`, `ruff.toml`, `.gitignore`, or `config.yaml`.
+- Do not change runtime behavior.
 - Do not commit. Do not push.
+- Documentation fixes only.
 
 ## Files to Modify
 
-- `bot/exchanges/binance_exchange.py` — add retry wrapper to `place_order()`
-- `tests/test_binance_exchange.py` (or new file) — add 2 tests
+- `.env.example` — align with authoritative env var names and add convention explanation
+- `docs/setup.md` — update env var table or instructions
+- `README.md` — correct stale env var references if present
+- `docs/architecture.md` — correct stale env var references if present
+- Source code docstrings in `bot/` — correct only if they mention env var names (docs-only, no logic change)
 
 ## Output
 
 Report every changed file and every command executed. Include:
-- File paths of modified/created files
-- A brief description of the change
-- Command(s) run to verify (pytest, validate.py, git status)
-- Test count before/after (should be 103 + 2 = 105)
+- File paths of modified files
+- A brief description of each change
+- Command(s) run to verify (validate.py, pytest, ruff check, mypy check)
+- Test results before/after (should be 105/105 PASS, 0 ruff, 0 mypy)
+
+Working directory: C:\Users\paolo\WORKSPACCIO\PROJECTS\trading-bot

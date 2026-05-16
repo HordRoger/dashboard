@@ -128,7 +128,7 @@ and requires explicit confirmation before any live-mode execution.
 AppSettings priority chain (highest to lowest):
 
 ```
-1. Environment variables   (BINANCE_API_KEY, etc.)
+1. Environment variables   (EXCHANGE__API_KEY, etc.)
 2. .env file               (python-dotenv)
 3. config.yaml defaults
 ```
