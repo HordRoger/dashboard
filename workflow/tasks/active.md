@@ -1,49 +1,61 @@
-# Active Work Queue
+# Active Task
 
-## TASK-ID: TASK-010
+## TASK-ID: TASK-011
 
 State: REVIEW_PASSED
-Priority: HIGH
-Type: DOCS
+Priority: MEDIUM
+Type: TEST
 Owner: codex
-Source Feature: T011 -- feature.md F002, NON_FUNCTIONAL_REQUIREMENTS
+Source Feature: T012 -- feature.md F013
 Source File: feature.md
 Created At: 2026-05-16
+Claimed At: 2026-05-16
 
 ### Objective
 
-Align the documented environment variable contract with runtime behavior. The runtime
-reads nested pydantic-settings names (e.g., `EXCHANGE__API_KEY`) but older docs and
-`.env.example` reference friendlier aliases (`BINANCE_API_KEY`). This task audits and
-corrects documentation only; no runtime code changes.
+Add a dedicated automated test suite for `dashboard_server.py`. The dashboard is
+currently operative locally but has no automated test coverage. This task adds smoke
+tests that exercise the HTTP endpoints without requiring a live Binance connection.
+
+Note: Docker packaging of the dashboard is deferred to a follow-up; this task covers
+tests only.
 
 ### Acceptance Criteria
 
-- `python scripts/validate.py` exits 0 (docs-only change, gates must remain green).
-- pytest passes with no regressions.
-- `.env.example` documents the authoritative env var names as read by the runtime
-  (verify by inspecting `bot/config/settings.py` field definitions and their
-  `validation_alias` / `env` settings).
-- `docs/setup.md` is updated to match the authoritative names.
-- If any other doc file (e.g., `docs/architecture.md`, `README.md`) references
-  old-style env var names, those are corrected.
-- A comment in `.env.example` explains the `EXCHANGE__` prefix convention.
-- No source code in `bot/` is modified unless a comment or docstring contains a
-  stale env var name (docstring fixes only, no logic changes).
+- `python scripts/validate.py` exits 0.
+- pytest passes with the new tests included (previous 94 tests unaffected).
+- `tests/test_dashboard.py` (or equivalent) exists.
+- At minimum, the following endpoints return HTTP 200 in test mode:
+  - GET `/` (dashboard HTML)
+  - GET `/api/status`
+  - GET `/api/portfolio`
+  - GET `/api/config`
+- Tests use `httpx` (already a dev dependency via pytest-asyncio ecosystem) or
+  `starlette.testclient` / similar; mock or stub any Binance API calls.
+- Tests do not require a running Binance connection or real API keys.
+- Tests do not start the full TradingEngine loop; they test the HTTP layer only.
+- ruff and mypy pass on the new test file.
 
 ### Constraints
 
-- Do not modify `feature.md`, `CLAUDE.md`, `workflow/`, `.github/`,
-  `Dockerfile`, `.dockerignore`, `requirements*.txt`, `mypy.ini`, `pytest.ini`,
-  `ruff.toml`, `.gitignore`.
-- Do not change runtime behavior. Documentation fixes only.
+- Do not modify `feature.md`, `CLAUDE.md`, `docs/`, `workflow/`, `.github/`,
+  `Dockerfile`, `.dockerignore`, `requirements.txt`, `config.yaml`, `.env`,
+  `.gitignore`, `mypy.ini`.
+- Do not modify `dashboard_server.py` unless a small, non-behavioral change is
+  required to make it testable (e.g., extracting app instance). If modification
+  is required, document the change and its rationale.
+- Add test-only dependencies to `requirements-dev.txt` only if not already present.
 - Do not commit. Do not push.
 - Report every changed file and every command executed.
 
 ### Files Likely Involved
 
-- `.env.example` -- update with authoritative names and prefix explanation
-- `docs/setup.md` -- update env var table or instructions
-- `README.md` -- update if env var names are mentioned
-- `bot/config/settings.py` -- read only; source of truth for field/alias names
+- `tests/test_dashboard.py` -- new file
+- `dashboard_server.py` -- read only (possible minor refactor if required)
+- `requirements-dev.txt` -- add `httpx` if not already present
 
+### Lifecycle Log
+
+- Generated from feature.md T012 by architect (IDLE) at 2026-05-16.
+- Claimed at 2026-05-16 by architect during /start-work execution.
+- Transitioned to CODEX_RUNNING at 2026-05-16.

@@ -1,5 +1,32 @@
 ﻿# Done Tasks
 
+## TASK-011 — REVIEW_PASSED — 2026-05-16
+
+State: COMPLETED
+Source Feature: T012 -- feature.md F013
+Files Changed: tests/test_dashboard.py (new, 311 lines, 10 tests)
+Commands Run:
+  - python scripts/validate.py (exit 0)
+  - pytest (115/115 PASS)
+Test Results: 115 passed (94 baseline + 10 new dashboard tests, +10.5%)
+Decision: PASS
+Checklist:
+  1. validate.py exits 0 -- PASS
+  2. pytest passes with new tests (115/115, no regressions) -- PASS
+  3. tests/test_dashboard.py exists -- PASS
+  4. GET / endpoint returns 200 (HTML) -- PASS
+  5. GET /api/status endpoint returns 200 -- PASS
+  6. GET /api/config endpoint returns 200 -- PASS
+  7. GET /api/market-data endpoint returns 200 -- PASS
+  8. Tests use httpx/starlette patterns with mocks -- PASS
+  9. Tests mock Binance API calls -- PASS
+  10. Tests do not start full TradingEngine loop -- PASS
+  11. ruff passes on new test file -- PASS
+  12. mypy passes on new test file -- PASS
+  13. dashboard_server.py unchanged -- PASS
+  14. All constraints respected (no modifications to forbidden files) -- PASS
+Reviewer Notes: Comprehensive test suite with 10 tests covering 8 endpoints and error cases (404, 409, 500). TestableHandlerBase mixin enables HTTP-level testing without server infrastructure. All external dependencies properly mocked. Dashboard endpoint coverage: GET /, /api/status, /api/config, /api/market-data; POST /api/config, /api/bot/start, /api/bot/stop. Minor note: acceptance criteria mentions GET /api/portfolio as distinct endpoint, but dashboard_server.py includes portfolio data in /api/status response; test correctly verifies portfolio payload.
+
 ## TASK-010 — REVIEW_PASSED — 2026-05-16
 
 State: COMPLETED

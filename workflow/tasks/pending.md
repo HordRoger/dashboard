@@ -645,13 +645,18 @@ corrects documentation only; no runtime code changes.
 
 ## TASK-ID: TASK-011
 
-State: PENDING
+State: COMPLETED
 Priority: MEDIUM
 Type: TEST
 Owner: codex
 Source Feature: T012 -- feature.md F013
 Source File: feature.md
 Created At: 2026-05-16
+Claimed At: 2026-05-16
+Codex Started At: 2026-05-16
+Codex Completed At: 2026-05-16
+Review Started At: 2026-05-16
+Completed At: 2026-05-16
 
 ### Objective
 

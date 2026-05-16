@@ -430,7 +430,7 @@ debt and operational hardening, tracked in the task list above.
 - TASK-ID: TASK-011
   Source Feature: T012 -- feature.md F013
   Source Seed: legacy-import
-  Pending Task State: PENDING
+  Pending Task State: COMPLETED
   Last Sync: 2026-05-16
 - TASK-ID: TASK-012
   Source Feature: T013 -- feature.md IMPLEMENTATION_AUDIT, Documentation
