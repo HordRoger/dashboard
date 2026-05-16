@@ -543,7 +543,7 @@ scaling already used in the standard backtester.
 
 ## TASK-ID: TASK-009
 
-State: PENDING
+State: COMPLETED
 Priority: HIGH
 Type: FEATURE
 Owner: codex

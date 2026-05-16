@@ -1,48 +1,46 @@
 # Active Work Queue
 
-## TASK-ID: TASK-008
+## TASK-ID: TASK-009
 
 State: REVIEW_PASSED
 Priority: HIGH
 Type: FEATURE
 Owner: codex
-Source Feature: T009 -- feature.md F004, NON_FUNCTIONAL_REQUIREMENTS
+Source Feature: T010 -- feature.md F002, NON_FUNCTIONAL_REQUIREMENTS
 Source File: feature.md
 Created At: 2026-05-16
-Claimed At: 2026-05-16
 
 ### Objective
 
-Add `net_annualized_sharpe_ratio` to `ResearchBacktester` output. This metric is the
-canonical live-readiness instrument per D010/D011 Gate 1. It must be computed from the
-net equity curve (after fees and slippage), annualized using the same timeframe-aware
-scaling already used in the standard backtester.
+Add retry logic with exponential backoff to live order placement in `BinanceExchange`.
+Currently retry/backoff covers OHLCV fetches (3 attempts, 2s base) but order placement
+fails immediately on transient network or exchange errors. The retry pattern must match
+the existing OHLCV retry implementation.
 
 ### Acceptance Criteria
 
 - `python scripts/validate.py` exits 0.
 - pytest passes with no regressions.
-- `ResearchBacktester.run()` returns a dict that includes the key
-  `net_annualized_sharpe_ratio` (float).
-- The value is computed from the net equity path (not gross).
-- The annualization factor uses the same timeframe-to-periods scaling as the standard
-  `Backtester` (verify in code before replicating).
-- `scripts/backtest.py` (or the relevant entry point for research mode) prints
-  `net_annualized_sharpe_ratio` in its output report.
-- A new or updated test asserts that the field exists and is a float in the result dict.
-- Existing output keys (`gross_return_pct`, `net_return_pct`, etc.) are unchanged.
+- `BinanceExchange.place_order()` retries on transient ccxt errors:
+  `ccxt.NetworkError`, `ccxt.ExchangeNotAvailable`, `ccxt.RequestTimeout`.
+- Max 3 attempts, exponential backoff with 2s base (matches OHLCV retry).
+- Permanent errors (`ccxt.InsufficientFunds`, `ccxt.InvalidOrder`,
+  `ccxt.AuthenticationError`) are NOT retried -- they propagate immediately.
+- Each retry attempt is logged at WARNING level with attempt number and error.
+- A new test mocks the ccxt client to raise a transient error on the first call and
+  succeed on the second; verifies that the order is placed and no exception is raised.
+- A new test verifies that a permanent error propagates without retry.
 
 ### Constraints
 
 - Do not modify `feature.md`, `CLAUDE.md`, `docs/`, `workflow/`, `.github/`,
   `Dockerfile`, `.dockerignore`, `requirements*.txt`, `config.yaml`, `.env`,
   `.gitignore`, `mypy.ini`.
-- Do not change existing ResearchBacktester output keys.
+- Do not modify `PaperExchange` or the OHLCV retry logic (reuse pattern, don't refactor).
 - Do not commit. Do not push.
 - Report every changed file and every command executed.
 
 ### Files Likely Involved
 
-- `bot/core/research_backtester.py` -- add net Sharpe computation
-- `scripts/backtest.py` -- print new metric in report
-- `tests/` -- new or updated test asserting the field exists
+- `bot/exchanges/binance_exchange.py` -- add order placement retry
+- `tests/` -- new tests for retry and non-retry behavior

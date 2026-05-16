@@ -1,52 +1,71 @@
-# Codex Prompt — TASK-008 (CORRECTION)
+# Codex Task: TASK-009 — Harden live order execution retries
 
 ## Context
 
-- Task ID: TASK-008
-- Correction cycle: 1 (prior run was CODEX_RUNNING and did not complete)
-- Project root: C:\Users\paolo\WORKSPACCIO\PROJECTS\trading-bot
+trading-bot is a cryptocurrency trading bot supporting Binance spot markets. It has retry logic with exponential backoff for OHLCV data fetches (3 attempts, 2s base) but order placement fails immediately on transient errors. This task hardens the live order execution path by adding the same retry pattern to order placement.
 
 ## Objective
 
-Add `net_annualized_sharpe_ratio` to `ResearchBacktester` output. This metric is the
-canonical live-readiness instrument per D010/D011 Gate 1. It must be computed from the
-net equity curve (after fees and slippage), annualized using the same timeframe-aware
-scaling already used in the standard backtester.
+Add retry logic with exponential backoff to live order placement in `BinanceExchange.place_order()`. The retry pattern must match the existing OHLCV retry implementation.
 
 ## Acceptance Criteria
 
-- `python scripts/validate.py` exits 0.
-- pytest passes with no regressions (current baseline: 99 tests passing after TASK-007).
-- `ResearchBacktester.run()` returns a dict that includes the key
-  `net_annualized_sharpe_ratio` (float).
-- The value is computed from the net equity path (not gross).
-- The annualization factor uses the same timeframe-to-periods scaling as the standard
-  `Backtester` (verify in code before replicating).
-- `scripts/backtest.py` (or the relevant entry point for research mode) prints
-  `net_annualized_sharpe_ratio` in its output report.
-- A new or updated test asserts that the field exists and is a float in the result dict.
-- Existing output keys (`gross_return_pct`, `net_return_pct`, etc.) are unchanged.
+1. `python scripts/validate.py` exits 0 (all three gates green: pytest, ruff, mypy).
+2. pytest passes with no regressions (current baseline: 103 tests).
+3. `BinanceExchange.place_order()` retries on transient ccxt errors:
+   - `ccxt.NetworkError`
+   - `ccxt.ExchangeNotAvailable`
+   - `ccxt.RequestTimeout`
+4. Max 3 attempts, exponential backoff with 2s base (same as OHLCV retry).
+5. Permanent errors do NOT retry and propagate immediately:
+   - `ccxt.InsufficientFunds`
+   - `ccxt.InvalidOrder`
+   - `ccxt.AuthenticationError`
+6. Each retry attempt is logged at WARNING level with attempt number and error message.
+7. A new test mocks the ccxt client to raise a transient error on the first call and succeed on the second; verifies that the order is placed and no exception is raised.
+8. A new test verifies that a permanent error propagates without retry.
+
+## Implementation Guide
+
+### Step 1: Locate the reference retry pattern
+
+- Find the OHLCV retry implementation in `bot/exchanges/` (likely in a method like `fetch_ohlcv()` or similar).
+- Note: the exact retry logic (attempt counter, sleep backoff, error classification).
+
+### Step 2: Modify `BinanceExchange.place_order()`
+
+- Wrap the order placement call (the ccxt API call) in a retry loop.
+- Use the same attempt/backoff pattern as OHLCV.
+- On each transient error, log a WARNING with the attempt number and error.
+- On permanent errors, let them propagate immediately (no retry).
+
+### Step 3: Add tests
+
+- Create or extend `tests/test_binance_exchange.py` with two new tests:
+  1. `test_place_order_retries_on_transient_error()` — mock the ccxt client to raise a transient error on the first call, then succeed on the second; assert the order is placed.
+  2. `test_place_order_does_not_retry_on_permanent_error()` — mock the ccxt client to raise a permanent error; assert the error propagates immediately without retry.
+
+### Step 4: Verify
+
+- Run `python scripts/validate.py` — must exit 0.
+- Run `pytest` — must pass (no regressions).
+- Check `git status --short` — only bot/exchanges/binance_exchange.py and tests/ should be modified.
 
 ## Constraints
 
-- Do not modify `feature.md`, `CLAUDE.md`, `docs/`, `workflow/`, `.github/`,
-  `Dockerfile`, `.dockerignore`, `requirements*.txt`, `config.yaml`, `.env`,
-  `.gitignore`, `mypy.ini`.
-- Do not change existing ResearchBacktester output keys.
+- Do not modify `feature.md`, `CLAUDE.md`, `docs/`, `workflow/`, `.github/`, `Dockerfile`, `.dockerignore`, `requirements*.txt`, `config.yaml`, `.env`, `.gitignore`, `mypy.ini`, or any file outside the allowed list.
+- Do not modify `PaperExchange` or the OHLCV retry logic — reuse the same pattern, don't refactor.
 - Do not commit. Do not push.
-- Report every changed file and every command executed.
 
-## Files Likely Involved
+## Files to Modify
 
-- `bot/core/research_backtester.py` -- add net Sharpe computation
-- `scripts/backtest.py` -- print new metric in report
-- `tests/` -- new or updated test asserting the field exists
+- `bot/exchanges/binance_exchange.py` — add retry wrapper to `place_order()`
+- `tests/test_binance_exchange.py` (or new file) — add 2 tests
 
-## Prior Run Notes
+## Output
 
-- Prior Codex run entered CODEX_RUNNING state but did not produce a CODEX_DONE result.
-- No review failure reasons exist (run was interrupted, not reviewed).
-- Treat this as a fresh implementation attempt with full task spec above.
-- Verify current test count before running (`pytest --collect-only -q`) to establish
-  the correct baseline (expected: 99 tests from TASK-007).
-- After implementation, run `python scripts/validate.py` and confirm exit 0.
+Report every changed file and every command executed. Include:
+- File paths of modified/created files
+- A brief description of the change
+- Command(s) run to verify (pytest, validate.py, git status)
+- Test count before/after (should be 103 + 2 = 105)

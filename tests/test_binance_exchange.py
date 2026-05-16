@@ -1,5 +1,7 @@
+import logging
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import ccxt.async_support as ccxt
 import pytest
 
 from bot.exchanges.binance_exchange import BinanceExchange
@@ -124,6 +126,49 @@ async def test_create_order_sell():
     assert order["price"] == pytest.approx(51000.0)
     assert order["cost"] == pytest.approx(1020.0)
     assert order["status"] == "closed"
+
+
+@pytest.mark.asyncio
+async def test_place_order_retries_on_transient_error(caplog):
+    client = MagicMock()
+    client.create_order = AsyncMock(
+        side_effect=[
+            ccxt.NetworkError("temporary failure"),
+            {
+                "id": "retry-123",
+                "timestamp": 1710000004000,
+                "symbol": "BTC/USDT",
+                "side": "buy",
+                "type": "market",
+                "amount": 0.01,
+                "filled": 0.01,
+                "average": 50000.0,
+                "cost": 500.0,
+                "status": "closed",
+            },
+        ]
+    )
+    exchange = make_exchange(client)
+    exchange.retry_backoff_seconds = 0.0
+
+    with caplog.at_level(logging.WARNING):
+        order = await exchange.create_order("BTC/USDT", "buy", 0.01)
+
+    assert order["id"] == "retry-123"
+    assert client.create_order.await_count == 2
+    assert "Order placement attempt 1 failed: temporary failure" in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_place_order_does_not_retry_on_permanent_error():
+    client = MagicMock()
+    client.create_order = AsyncMock(side_effect=ccxt.InvalidOrder("bad order"))
+    exchange = make_exchange(client)
+
+    with pytest.raises(ccxt.InvalidOrder, match="bad order"):
+        await exchange.create_order("BTC/USDT", "buy", 0.01)
+
+    client.create_order.assert_awaited_once()
 
 
 @pytest.mark.asyncio

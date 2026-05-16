@@ -1,5 +1,30 @@
 ﻿# Done Tasks
 
+## TASK-009 — REVIEW_PASSED — 2026-05-16
+
+State: COMPLETED
+Source Feature: T010 -- feature.md F002, NON_FUNCTIONAL_REQUIREMENTS
+Files Changed: bot/exchanges/binance_exchange.py (retry logic in create_order()), tests/test_binance_exchange.py (2 new tests)
+Commands Run:
+  - python scripts/validate.py (exit 0)
+  - pytest (105/105 PASS)
+Test Results: 105 passed (103 baseline + 2 new retry tests)
+Decision: PASS
+Checklist:
+  1. validate.py exits 0 -- PASS
+  2. pytest no regressions -- PASS (105/105)
+  3. place_order() retries on NetworkError, ExchangeNotAvailable, RequestTimeout -- PASS
+  4. Max 3 attempts, 2s base backoff (matches OHLCV pattern) -- PASS
+  5. Permanent errors (InsufficientFunds, InvalidOrder, AuthenticationError) propagate immediately -- PASS
+  6. Each retry logged at WARNING with attempt# and error -- PASS
+  7. test_place_order_retries_on_transient_error exists and passes -- PASS
+  8. test_place_order_does_not_retry_on_permanent_error exists and passes -- PASS
+  9. Tests syntactically correct and test claimed behavior -- PASS
+  10. PaperExchange NOT modified -- PASS
+  11. OHLCV retry logic NOT modified -- PASS
+  12. No protected files modified -- PASS
+
+
 ## TASK-008 — REVIEW_PASSED — 2026-05-16
 
 State: COMPLETED

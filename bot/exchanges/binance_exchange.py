@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from datetime import datetime, timezone
 from typing import Any
 
 import ccxt.async_support as ccxt
 
 from bot.exchanges.base import Exchange
+
+logger = logging.getLogger(__name__)
 
 
 class BinanceExchange(Exchange):
@@ -67,14 +70,27 @@ class BinanceExchange(Exchange):
                 raise ValueError("price is required for limit orders")
             kwargs["price"] = float(price)
 
-        order = await self.client.create_order(
-            symbol=symbol,
-            type=order_type,
-            side=side_normalized,
-            amount=float(amount),
-            **kwargs,
-        )
-        return self._normalize_order(order, symbol, side_normalized, float(amount), price)
+        for attempt in range(1, self.retry_attempts + 1):
+            try:
+                order = await self.client.create_order(
+                    symbol=symbol,
+                    type=order_type,
+                    side=side_normalized,
+                    amount=float(amount),
+                    **kwargs,
+                )
+                return self._normalize_order(order, symbol, side_normalized, float(amount), price)
+            except (
+                ccxt.NetworkError,
+                ccxt.ExchangeNotAvailable,
+                ccxt.RequestTimeout,
+            ) as exc:
+                if attempt == self.retry_attempts:
+                    raise
+                logger.warning("Order placement attempt %s failed: %s", attempt, exc)
+                await asyncio.sleep(self.retry_backoff_seconds * attempt)
+
+        raise RuntimeError("Unable to create order")
 
     async def get_balance(self) -> dict[str, float]:
         balance = await self.client.fetch_balance()
