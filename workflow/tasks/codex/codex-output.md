@@ -1,18 +1,28 @@
-# Codex Output: TASK-013 Correction Round 2
+# Codex Output — TASK-014
 
-## STATUS: CODEX_DONE
+## Status: CODEX_DONE
 
-## Files Modified
-- `bot/core/engine.py` — compact formatting verified (228 lines); readiness imports and Gate 3/5 checks preserved
-- `bot/core/readiness.py` — docstrings updated in check_paper_trading_duration() and check_operator_approval() to correctly state "Returns True if file doesn't exist (gate not yet triggered, treat as pass)"
+## Summary
 
-## Validation Results
-- pytest: 132/132 PASSED (0 regressions)
-- ruff: 0 errors
-- mypy: 0 errors (36 source files)
-- validate.py: exit 0
+Successfully wired `ResearchBacktester` (cost-aware) into all three CLI entry points as the
+canonical backtest engine. Naive `Backtester` preserved for backward compat via `--engine simple`.
 
-## Notes
-- engine.py was already at 228 lines; docstrings in readiness.py were the primary fix
-- All Gate 3/5 logic preserved from Round 1
-- Test files untouched (already correct)
+## Files Modified/Created
+
+1. scripts/backtest.py -- added `--engine` flag (default: research); research path prints all cost-aware metrics.
+2. scripts/backtest_run.py -- added `--engine` flag (default: research); same routing logic.
+3. scripts/optimize_ma.py -- added `--engine` flag; research mode ranks by `net_annualized_sharpe_ratio` via ResearchBacktester.
+4. bot/dashboard/service.py -- updated `_run_grid_search()` to use `run_grid_search_research`.
+5. tests/test_script_backtest.py -- updated existing tests to use `--engine simple` explicitly.
+6. tests/test_cli_engine_routing.py (NEW) -- 6 tests covering engine routing and metric output.
+
+## Quality Gates
+
+| Gate | Result |
+|------|--------|
+| pytest | PASS -- 138/138 (+6 new) |
+| ruff | PASS -- 0 errors |
+| mypy | PASS -- 0 errors (36 source files) |
+| validate.py | PASS -- exit 0 |
+
+## Completed At: 2026-05-17

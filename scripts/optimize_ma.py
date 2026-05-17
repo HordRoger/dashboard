@@ -10,7 +10,9 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from bot.core.backtester import Backtester  # noqa: E402
+from bot.core.research_backtester import ResearchBacktester  # noqa: E402
 from bot.exchanges.paper_exchange import PaperExchange  # noqa: E402
+from bot.strategies.domain import StrategyConfig, StrategyFamily  # noqa: E402
 from bot.strategies.ma_crossover import MACrossoverStrategy  # noqa: E402
 
 FAST_PERIODS = [5, 7, 9, 12, 15, 20]
@@ -27,7 +29,44 @@ async def fetch_candles(symbol: str, timeframe: str, limit: int) -> list[dict]:
         await exchange.close()
 
 
-def run_grid_search(candles: list[dict]) -> list[dict[str, float | int]]:
+def run_grid_search_research(candles: list[dict]) -> list[dict[str, float | int]]:
+    """Run grid search using ResearchBacktester (cost-aware)."""
+    results: list[dict[str, float | int]] = []
+
+    for fast_period in FAST_PERIODS:
+        for slow_period in SLOW_PERIODS:
+            if fast_period >= slow_period:
+                continue
+
+            strategy = MACrossoverStrategy(fast_period=fast_period, slow_period=slow_period)
+            config = StrategyConfig(
+                family=StrategyFamily.TIME_SERIES_MOMENTUM,
+            )
+            backtester = ResearchBacktester(
+                strategy=strategy,
+                config=config,
+                initial_balance_usdt=INITIAL_BALANCE_USDT,
+                timeframe="1h",
+            )
+            result = backtester.run(candles)
+            results.append(
+                {
+                    "fast": fast_period,
+                    "slow": slow_period,
+                    "net_return_pct": result.net_return_pct,
+                    "net_annualized_sharpe_ratio": result.net_annualized_sharpe_ratio,
+                    "max_drawdown_pct": result.max_drawdown_pct,
+                    "num_trades": result.num_trades,
+                }
+            )
+
+    return sorted(
+        results, key=lambda row: float(row["net_annualized_sharpe_ratio"]), reverse=True
+    )
+
+
+def run_grid_search_simple(candles: list[dict]) -> list[dict[str, float | int]]:
+    """Run grid search using naive Backtester (original behavior)."""
     results: list[dict[str, float | int]] = []
 
     for fast_period in FAST_PERIODS:
@@ -51,7 +90,33 @@ def run_grid_search(candles: list[dict]) -> list[dict[str, float | int]]:
     return sorted(results, key=lambda row: float(row["sharpe_ratio"]), reverse=True)
 
 
-def format_results_table(results: list[dict[str, float | int]], limit: int = TOP_RESULTS) -> str:
+def format_results_table_research(
+    results: list[dict[str, float | int]], limit: int = TOP_RESULTS
+) -> str:
+    """Format research engine results (with net metrics)."""
+    lines = [
+        "Rank  Fast  Slow  Return%  Net Sharpe  Drawdown%  Trades",
+        "----  ----  ----  -------  ----------  ---------  ------",
+    ]
+
+    for rank, row in enumerate(results[:limit], start=1):
+        lines.append(
+            f"{rank:>4}  "
+            f"{int(row['fast']):>4}  "
+            f"{int(row['slow']):>4}  "
+            f"{float(row['net_return_pct']):>+7.2f}  "
+            f"{float(row['net_annualized_sharpe_ratio']):>10.4f}  "
+            f"{float(row['max_drawdown_pct']):>9.2f}  "
+            f"{int(row['num_trades']):>6}"
+        )
+
+    return "\n".join(lines)
+
+
+def format_results_table_simple(
+    results: list[dict[str, float | int]], limit: int = TOP_RESULTS
+) -> str:
+    """Format simple engine results (original behavior)."""
     lines = [
         "Rank  Fast  Slow  Return%  Sharpe  Drawdown%  Trades",
         "----  ----  ----  -------  ------  ---------  ------",
@@ -76,6 +141,12 @@ def main() -> None:
     parser.add_argument("--symbol", default="BTC/USDT", help="Market symbol, for example BTC/USDT")
     parser.add_argument("--timeframe", default="1h", help="OHLCV timeframe, for example 1h")
     parser.add_argument("--limit", type=int, default=500, help="Number of candles to fetch")
+    parser.add_argument(
+        "--engine",
+        choices=["research", "simple"],
+        default="research",
+        help="Backtest engine: research (cost-aware) or simple (naive)",
+    )
     args = parser.parse_args()
 
     try:
@@ -83,14 +154,19 @@ def main() -> None:
     except RuntimeError as exc:
         raise SystemExit(f"Error: {exc}") from exc
 
-    results = run_grid_search(candles)
+    if args.engine == "research":
+        results = run_grid_search_research(candles)
+        table = format_results_table_research(results)
+    else:
+        results = run_grid_search_simple(candles)
+        table = format_results_table_simple(results)
 
     print(
-        f"Grid search: {len(results)} combinazioni testate su "
+        f"Grid search ({args.engine}): {len(results)} combinazioni testate su "
         f"{len(candles)} candles {args.symbol} {args.timeframe}"
     )
     print()
-    print(format_results_table(results))
+    print(table)
 
 
 if __name__ == "__main__":

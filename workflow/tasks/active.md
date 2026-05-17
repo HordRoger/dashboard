@@ -1,74 +1,68 @@
-## TASK-ID: TASK-013
+## TASK-ID: TASK-014
 
 State: REVIEW_PASSED
-Priority: MEDIUM
+Priority: HIGH
 Type: FEATURE
 Owner: codex
-Source Feature: T014 -- feature.md F002, NON_FUNCTIONAL_REQUIREMENTS
+Source Feature: T015 -- feature.md F003, F004, NON_FUNCTIONAL_REQUIREMENTS (Performance / readiness, D011 Gate 1)
 Source File: feature.md
-Created At: 2026-05-16
+Created At: 2026-05-17
 Claimed At: 2026-05-17
-Codex Started At: 2026-05-17
-Codex Completed At: 2026-05-17
-Review Started At: 2026-05-17
-Review Completed At: 2026-05-17
-Correction Round 1 Started At: 2026-05-17
-Correction Round 1 Completed At: 2026-05-17
-Review Round 2 Started At: 2026-05-17
-Review Round 2 Completed At: 2026-05-17
-Correction Round 2 Started At: 2026-05-17
 
 ### Objective
 
-Add a lightweight live-readiness evidence capture mechanism. D011 Gate 3 requires
-30 consecutive days of paper trading before live mode is eligible. Gate 5 requires
-explicit operator sign-off. Neither gate has a concrete, machine-readable tracking
-artifact today. This task introduces a `live_readiness.json` evidence file that
-records paper-trading start date and operator approval status.
-
-### Objective (detailed)
-
-The file is written/updated by a new CLI command or script. It is gitignored (like
-`portfolio_state.json`). The startup guard (TASK-007, Gate 3/5) can read it to
-determine whether gates are satisfied.
+Cable `ResearchBacktester` into the CLI as the canonical backtest tool so that command-line
+parameter exploration is cost-aware. Today `scripts/backtest.py`, `scripts/backtest_run.py`,
+and `scripts/optimize_ma.py` use the naive `Backtester` (no fees, no slippage), so every
+parameter choice and Sharpe estimate produced from the CLI is blind to costs. Wiring
+`ResearchBacktester` (which already exposes `net_annualized_sharpe_ratio` per TASK-008)
+into the CLI provides the realistic baselining required by D011 Gate 1 without removing the
+existing naive `Backtester` (it is preserved for educational / dashboard parity use).
 
 ### Acceptance Criteria
 
 - `python scripts/validate.py` exits 0.
-- pytest passes with no regressions.
-- `scripts/record_readiness.py` (or `python main.py --record-paper-start` flag)
-  creates or updates `live_readiness.json` in the project root with fields:
-  - `paper_start_date` (ISO date string, set once)
-  - `operator_approval` (bool, default false)
-  - `operator_notes` (string, optional)
-  - `last_updated` (ISO datetime)
-- A second invocation with `--approve` (or equivalent) sets `operator_approval: true`
-  and records a note.
-- `live_readiness.json` is added to `.gitignore`.
-- The startup guard introduced in TASK-007 (if already implemented) or a stub check
-  reads `live_readiness.json` and evaluates Gate 3 (paper_start_date + 30 days <=
-  today) and Gate 5 (operator_approval == true).
-- A new test creates a mock `live_readiness.json` and verifies the gate evaluation
-  logic returns the expected pass/fail result.
-- ruff and mypy pass on all new files.
+- pytest passes with no regressions (current baseline: 99 tests).
+- `scripts/backtest.py` exposes a CLI flag (e.g., `--engine research` / `--engine simple`,
+  default `research`) that routes execution through `ResearchBacktester` when the research
+  engine is selected, and prints `gross_return_pct`, `net_return_pct`, `total_fees_paid`,
+  `total_slippage_cost`, `turnover_ratio`, `max_drawdown_pct`, `annualized_volatility_pct`,
+  and `net_annualized_sharpe_ratio` in the output report.
+- `scripts/backtest_run.py` (live-OHLCV path) supports the same `--engine` flag with the
+  same defaults.
+- `scripts/optimize_ma.py` ranks grid-search combinations by `net_annualized_sharpe_ratio`
+  produced by `ResearchBacktester` (still allow `--engine simple` as a fallback) and the
+  printed ranking column is the net Sharpe (cost-aware) value.
+- A new or updated test asserts that invoking `scripts/backtest.py` with `--engine research`
+  produces a report dict / output containing the cost-aware metrics listed above.
+- A new or updated test asserts that `scripts/optimize_ma.py` with the default engine routes
+  through `ResearchBacktester` (assert via mock / call inspection).
+- The naive `Backtester` (`bot/core/backtester.py`) remains importable and behaviorally
+  unchanged; only the CLI entry points are switched.
+- `ruff check .` and `mypy bot/` report 0 errors after changes.
 
 ### Constraints
 
 - Do not modify `feature.md`, `CLAUDE.md`, `docs/`, `workflow/`, `.github/`,
-  `Dockerfile`, `.dockerignore`, `requirements.txt`, `config.yaml`, `.env`,
-  `mypy.ini`, `pytest.ini`, `ruff.toml`.
-- `live_readiness.json` must be gitignored.
+  `Dockerfile`, `.dockerignore`, `requirements.txt`, `requirements-dev.txt`,
+  `config.yaml`, `.env`, `.env.example`, `.gitignore`, `mypy.ini`, `pytest.ini`,
+  `ruff.toml`.
+- Do not change `ResearchBacktester`'s public interface or its output keys.
+- Do not remove or rename `bot/core/backtester.py`; keep both engines coexisting.
+- Do not change default risk parameters or fee / slippage defaults.
 - Do not commit. Do not push.
 - Report every changed file and every command executed.
 
 ### Files Likely Involved
 
-- `scripts/record_readiness.py` -- new file (or extend `main.py` with a flag)
-- `.gitignore` -- add `live_readiness.json`
-- `bot/core/engine.py` -- read `live_readiness.json` in startup guard (if TASK-007 done)
-- `tests/` -- new test for gate evaluation logic
+- `scripts/backtest.py` -- add `--engine` flag, route through `ResearchBacktester`
+- `scripts/backtest_run.py` -- add `--engine` flag, route through `ResearchBacktester`
+- `scripts/optimize_ma.py` -- rank by net annualized Sharpe via `ResearchBacktester`
+- `bot/core/research_backtester.py` -- read only (canonical engine)
+- `bot/core/backtester.py` -- read only (legacy engine; preserved unchanged)
+- `tests/` -- new or updated tests for CLI engine routing and net-Sharpe ranking
 
 ### Lifecycle Log
 
-- Generated from feature.md T014 by architect (IDLE) at 2026-05-16.
-- Transitioned to CLAIMED at 2026-05-17 by start-work skill chained execution.
+- Generated from feature.md T015 at 2026-05-17
+- Claimed at 2026-05-17 by architect (orchestrator).

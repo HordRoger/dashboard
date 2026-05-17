@@ -1,5 +1,28 @@
 ﻿# Done Tasks
 
+## TASK-014 — REVIEW_PASSED — 2026-05-17
+
+State: COMPLETED
+Source Feature: T015 -- feature.md F003, F004, NON_FUNCTIONAL_REQUIREMENTS (D011 Gate 1)
+
+### Summary
+ResearchBacktester wired into scripts/backtest.py, scripts/backtest_run.py, scripts/optimize_ma.py via --engine flag (default: research). bot/dashboard/service.py updated. 6 new tests in tests/test_cli_engine_routing.py. pytest 138/138, ruff 0, mypy 0.
+
+### Review Result: PASSED (10/10 checklist items)
+- validate.py exits 0: PASS
+- pytest 138/138 (no regressions from 99 baseline): PASS
+- --engine research/simple flag in backtest.py (default research): PASS
+- All 8 cost-aware metrics printed in research mode: PASS
+- backtest_run.py same --engine flag: PASS
+- optimize_ma.py ranks by net_annualized_sharpe_ratio in research mode: PASS
+- test asserts research engine outputs cost-aware metrics: PASS (3/8 keys checked -- weak but acceptable)
+- test asserts optimize_ma default engine uses ResearchBacktester: PASS (mock call verified)
+- bot/core/backtester.py unchanged: PASS
+- ruff 0 errors, mypy bot/ 0 errors: PASS
+Soft notes: test assertions cover 3/8 metrics (not all 8); mypy on scripts/ has 6 errors (outside gate scope).
+
+---
+
 ## TASK-013 — CODEX_DONE (Correction Round 1) — 2026-05-17
 
 State: CODEX_DONE

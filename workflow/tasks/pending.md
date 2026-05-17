@@ -836,3 +836,350 @@ determine whether gates are satisfied.
 ### Lifecycle Log
 
 - Generated from feature.md T014 by architect (IDLE) at 2026-05-16.
+
+
+## TASK-ID: TASK-014
+
+State: COMPLETED
+Priority: HIGH
+Type: FEATURE
+Owner: codex
+Source Feature: T015 -- feature.md F003, F004, NON_FUNCTIONAL_REQUIREMENTS (Performance / readiness, D011 Gate 1)
+Source File: feature.md
+Created At: 2026-05-17
+Claimed At: 2026-05-17
+Codex Started At: 2026-05-17
+Codex Completed At: 2026-05-17
+Review Started At: 2026-05-17
+Completed At: 2026-05-17
+
+### Objective
+
+Cable `ResearchBacktester` into the CLI as the canonical backtest tool so that command-line
+parameter exploration is cost-aware. Today `scripts/backtest.py`, `scripts/backtest_run.py`,
+and `scripts/optimize_ma.py` use the naive `Backtester` (no fees, no slippage), so every
+parameter choice and Sharpe estimate produced from the CLI is blind to costs. Wiring
+`ResearchBacktester` (which already exposes `net_annualized_sharpe_ratio` per TASK-008)
+into the CLI provides the realistic baselining required by D011 Gate 1 without removing the
+existing naive `Backtester` (it is preserved for educational / dashboard parity use).
+
+### Acceptance Criteria
+
+- `python scripts/validate.py` exits 0.
+- pytest passes with no regressions (current baseline: 99 tests).
+- `scripts/backtest.py` exposes a CLI flag (e.g., `--engine research` / `--engine simple`,
+  default `research`) that routes execution through `ResearchBacktester` when the research
+  engine is selected, and prints `gross_return_pct`, `net_return_pct`, `total_fees_paid`,
+  `total_slippage_cost`, `turnover_ratio`, `max_drawdown_pct`, `annualized_volatility_pct`,
+  and `net_annualized_sharpe_ratio` in the output report.
+- `scripts/backtest_run.py` (live-OHLCV path) supports the same `--engine` flag with the
+  same defaults.
+- `scripts/optimize_ma.py` ranks grid-search combinations by `net_annualized_sharpe_ratio`
+  produced by `ResearchBacktester` (still allow `--engine simple` as a fallback) and the
+  printed ranking column is the net Sharpe (cost-aware) value.
+- A new or updated test asserts that invoking `scripts/backtest.py` with `--engine research`
+  produces a report dict / output containing the cost-aware metrics listed above.
+- A new or updated test asserts that `scripts/optimize_ma.py` with the default engine routes
+  through `ResearchBacktester` (assert via mock / call inspection).
+- The naive `Backtester` (`bot/core/backtester.py`) remains importable and behaviorally
+  unchanged; only the CLI entry points are switched.
+- `ruff check .` and `mypy bot/` report 0 errors after changes.
+
+### Constraints
+
+- Do not modify `feature.md`, `CLAUDE.md`, `docs/`, `workflow/`, `.github/`,
+  `Dockerfile`, `.dockerignore`, `requirements.txt`, `requirements-dev.txt`,
+  `config.yaml`, `.env`, `.env.example`, `.gitignore`, `mypy.ini`, `pytest.ini`,
+  `ruff.toml`.
+- Do not change `ResearchBacktester`'s public interface or its output keys.
+- Do not remove or rename `bot/core/backtester.py`; keep both engines coexisting.
+- Do not change default risk parameters or fee / slippage defaults.
+- Do not commit. Do not push.
+- Report every changed file and every command executed.
+
+### Files Likely Involved
+
+- `scripts/backtest.py` -- add `--engine` flag, route through `ResearchBacktester`
+- `scripts/backtest_run.py` -- add `--engine` flag, route through `ResearchBacktester`
+- `scripts/optimize_ma.py` -- rank by net annualized Sharpe via `ResearchBacktester`
+- `bot/core/research_backtester.py` -- read only (canonical engine)
+- `bot/core/backtester.py` -- read only (legacy engine; preserved unchanged)
+- `tests/` -- new or updated tests for CLI engine routing and net-Sharpe ranking
+
+### Lifecycle Log
+
+- Generated from feature.md T015 at 2026-05-17
+
+
+## TASK-ID: TASK-015
+
+State: PENDING
+Priority: HIGH
+Type: FEATURE
+Owner: UNASSIGNED
+Source Feature: T016 -- feature.md F003, F004, F012, NON_FUNCTIONAL_REQUIREMENTS (Performance / readiness)
+Source File: feature.md
+Created At: 2026-05-17
+
+### Objective
+
+Add a walk-forward optimization workflow on top of the cost-aware `ResearchBacktester`.
+Static grid search produced top MA combinations with Sharpe 5.36 on 30 in-sample days that
+collapsed to -0.43 over a 6-month out-of-sample window, confirming severe overfitting.
+Rolling in-sample / out-of-sample optimization is required before any parameter set can be
+trusted as robust. The deliverable is a new walk-forward driver (CLI script + reusable
+helper) that selects parameters on a rolling in-sample window, scores them on the next
+out-of-sample window, advances, and reports out-of-sample-only aggregated metrics.
+
+### Acceptance Criteria
+
+- `python scripts/validate.py` exits 0.
+- pytest passes with no regressions.
+- A new module (e.g., `bot/core/walk_forward.py`) implements walk-forward orchestration:
+  - splits an OHLCV series into successive (in-sample, out-of-sample) windows of
+    configurable length and step,
+  - for each window, runs a parameter search through `ResearchBacktester` on the in-sample
+    slice, picks the best parameter set by `net_annualized_sharpe_ratio`,
+  - scores the chosen parameters on the out-of-sample slice through `ResearchBacktester`,
+  - aggregates out-of-sample metrics (mean / median net Sharpe, mean / max drawdown,
+    fraction of windows with positive net return).
+- A new CLI script (e.g., `scripts/walk_forward.py`) exposes the workflow with arguments
+  for symbol, timeframe, in-sample length, out-of-sample length, step, parameter grid
+  (or a strategy-specific config), and produces a printed report plus a structured
+  result dict.
+- A new or updated test exercises the splitter with a known fixture and verifies window
+  boundaries and aggregate computation; another test runs walk-forward end-to-end with a
+  small synthetic OHLCV series and a minimal grid, asserting that the result dict contains
+  the expected aggregated fields.
+- Walk-forward output report explicitly distinguishes in-sample-best parameters per window
+  from the aggregated out-of-sample metrics.
+- `ruff check .` and `mypy bot/` report 0 errors after changes.
+
+### Constraints
+
+- Do not modify `feature.md`, `CLAUDE.md`, `docs/`, `workflow/`, `.github/`,
+  `Dockerfile`, `.dockerignore`, `requirements.txt`, `requirements-dev.txt`,
+  `config.yaml`, `.env`, `.env.example`, `.gitignore`, `mypy.ini`, `pytest.ini`,
+  `ruff.toml`.
+- Walk-forward must use `ResearchBacktester` (cost-aware) for both in-sample selection and
+  out-of-sample scoring; do not use the naive `Backtester` for either phase.
+- Do not modify `ResearchBacktester`'s public interface or output keys.
+- Do not change default risk parameters or strategy defaults.
+- Do not commit. Do not push.
+- Report every changed file and every command executed.
+
+### Files Likely Involved
+
+- `bot/core/walk_forward.py` -- new file: window splitter, selector, aggregator
+- `scripts/walk_forward.py` -- new CLI driver
+- `bot/core/research_backtester.py` -- read only
+- `tests/` -- new tests for splitter, aggregator, and end-to-end walk-forward
+
+### Lifecycle Log
+
+- Generated from feature.md T016 at 2026-05-17
+
+
+## TASK-ID: TASK-016
+
+State: PENDING
+Priority: HIGH
+Type: FEATURE
+Owner: UNASSIGNED
+Source Feature: T017 -- feature.md F005, F006, F007, F008, NON_FUNCTIONAL_REQUIREMENTS
+Source File: feature.md
+Created At: 2026-05-17
+
+### Objective
+
+Add a multi-timeframe trend-filter wrapper that decorates any existing `Strategy` to gate
+its signals against a higher-timeframe trend confirmation. Naive single-timeframe signals
+on BTC 1h suffer whipsaw in chop and fade against strong trends; gating with a slower
+EMA on a higher timeframe should reduce noise without altering the underlying strategy
+logic. The wrapper follows the decorator pattern over `bot/strategies/base.py:Strategy`,
+preserving the wrapped strategy's signal type and confidence semantics.
+
+### Acceptance Criteria
+
+- `python scripts/validate.py` exits 0.
+- pytest passes with no regressions.
+- A new module (e.g., `bot/strategies/trend_filter.py`) defines a `TrendFilterStrategy`
+  (or equivalent decorator class) that:
+  - wraps any `Strategy` instance,
+  - accepts a higher-timeframe parameter (e.g., `htf_timeframe: str`, default `"4h"`) and
+    an EMA period (e.g., `htf_ema_period: int`, default `50`),
+  - computes the higher-timeframe EMA via resampling the input OHLCV (or via a separately
+    supplied higher-timeframe series, document the chosen contract),
+  - returns the wrapped strategy's signal unchanged when the higher-timeframe trend agrees
+    (BUY allowed only if HTF price > HTF EMA, SELL allowed only if HTF price < HTF EMA),
+  - returns HOLD (with confidence 0 or the wrapped confidence, whichever is consistent
+    with `Signal`) when the higher-timeframe trend disagrees.
+- The wrapped strategy's public surface (`Strategy.generate_signal` signature, `Signal`
+  dataclass) is unchanged.
+- A new test verifies: (a) BUY pass-through when HTF trend is up, (b) BUY downgraded to
+  HOLD when HTF trend is down, (c) SELL pass-through when HTF trend is down, (d) SELL
+  downgraded to HOLD when HTF trend is up, (e) HOLD pass-through in all conditions.
+- `ruff check .` and `mypy bot/` report 0 errors after changes.
+- No existing strategy module is modified beyond adding the wrapper export.
+
+### Constraints
+
+- Do not modify `feature.md`, `CLAUDE.md`, `docs/`, `workflow/`, `.github/`,
+  `Dockerfile`, `.dockerignore`, `requirements.txt`, `requirements-dev.txt`,
+  `config.yaml`, `.env`, `.env.example`, `.gitignore`, `mypy.ini`, `pytest.ini`,
+  `ruff.toml`.
+- Do not alter the `Strategy` ABC contract or the `Signal` dataclass.
+- Do not modify existing strategies' internal logic; the wrapper composes, it does not
+  refactor.
+- Do not change default config values for existing strategies.
+- Do not commit. Do not push.
+- Report every changed file and every command executed.
+
+### Files Likely Involved
+
+- `bot/strategies/trend_filter.py` -- new wrapper module
+- `bot/strategies/__init__.py` -- export the new wrapper if it follows current export style
+- `bot/strategies/base.py` -- read only (ABC and Signal contract)
+- `bot/indicators/technical.py` -- read only (EMA helper)
+- `tests/` -- new tests for the five gating cases
+
+### Lifecycle Log
+
+- Generated from feature.md T017 at 2026-05-17
+
+
+## TASK-ID: TASK-017
+
+State: PENDING
+Priority: MEDIUM
+Type: FEATURE
+Owner: UNASSIGNED
+Source Feature: T018 -- feature.md F009, NON_FUNCTIONAL_REQUIREMENTS
+Source File: feature.md
+Created At: 2026-05-17
+
+### Objective
+
+Add volatility-targeted position sizing so that realized risk is regime-aware rather than
+a fixed `order_fraction` (10% default). The engine currently sizes orders without consulting
+realized volatility, making risk exposure regime-dependent. The `RiskParams.volatility_target`
+field is already anticipated in code but is not consumed. This task wires it: when
+`volatility_target` is set, the engine computes a sizing fraction of
+`vol_target / realized_vol` (clamped to sensible bounds) and applies it instead of
+`order_fraction`. When `volatility_target` is unset or zero, behavior is unchanged.
+
+### Acceptance Criteria
+
+- `python scripts/validate.py` exits 0.
+- pytest passes with no regressions.
+- The engine computes a position-size fraction of `volatility_target / realized_volatility`
+  when `volatility_target` is set (> 0); the fraction is clamped to a documented
+  `[min_fraction, max_fraction]` range (e.g., `[0.01, 0.50]`) to prevent pathological
+  outputs.
+- Realized volatility is computed from recent returns (e.g., annualized standard deviation
+  of log returns over a configurable lookback window; default lookback documented in code).
+- When `volatility_target` is unset, zero, or missing, the engine falls back to the existing
+  `order_fraction` behavior with no observable change.
+- The sizing path is consulted by both paper and live execution branches; risk-manager
+  gating (TASK-006) is still enforced afterwards.
+- A new test exercises high-vol and low-vol regimes against a known synthetic series and
+  asserts that the computed sizing fraction is larger in the low-vol regime than in the
+  high-vol regime, and that it respects the clamp bounds.
+- A second test asserts that with `volatility_target = 0` (or unset), order size matches
+  the legacy `order_fraction` behavior exactly.
+- `ruff check .` and `mypy bot/` report 0 errors after changes.
+
+### Constraints
+
+- Do not modify `feature.md`, `CLAUDE.md`, `docs/`, `workflow/`, `.github/`,
+  `Dockerfile`, `.dockerignore`, `requirements.txt`, `requirements-dev.txt`,
+  `config.yaml`, `.env`, `.env.example`, `.gitignore`, `mypy.ini`, `pytest.ini`,
+  `ruff.toml`.
+- Do not change `RiskManager` public interface or its existing gates; vol-target sizing
+  feeds into order size, it does not replace risk gating.
+- Do not change `RiskParams.volatility_target` field name, type, or default.
+- Do not modify the `Strategy` ABC or any individual strategy module.
+- Do not commit. Do not push.
+- Report every changed file and every command executed.
+
+### Files Likely Involved
+
+- `bot/core/engine.py` -- order-sizing path
+- `bot/risk/risk_manager.py` -- read only (uses `RiskParams.volatility_target`)
+- `bot/core/portfolio.py` -- read only (sizing consumer)
+- `tests/` -- new tests for vol-target sizing and legacy fallback
+
+### Lifecycle Log
+
+- Generated from feature.md T018 at 2026-05-17
+
+
+## TASK-ID: TASK-018
+
+State: PENDING
+Priority: HIGH
+Type: FEATURE
+Owner: UNASSIGNED
+Source Feature: T019 -- feature.md F005, F006, F008
+Source File: feature.md
+Created At: 2026-05-17
+
+### Objective
+
+Add an ADX-based regime router strategy that selects an appropriate sub-strategy based on
+the current market regime. No mechanism exists today to disable strategies incompatible
+with the current regime. ADX-based routing (trend strategy when ADX > 25, range strategy
+when ADX < 20, HOLD in the transition zone 20 <= ADX <= 25) is a low-cost way to combine
+the strengths of momentum and mean-reversion approaches. The router is itself a `Strategy`
+and composes existing strategies; it does not modify them.
+
+### Acceptance Criteria
+
+- `python scripts/validate.py` exits 0.
+- pytest passes with no regressions.
+- A new module (e.g., `bot/strategies/regime_router.py`) defines a `RegimeRouterStrategy`
+  that:
+  - accepts a trend sub-strategy (default: `MACrossoverStrategy`) and a range sub-strategy
+    (default: `MeanReversionStrategy`),
+  - computes ADX on the input OHLCV with a configurable period (default 14),
+  - emits the trend sub-strategy's signal when ADX > `trend_threshold` (default 25),
+  - emits the range sub-strategy's signal when ADX < `range_threshold` (default 20),
+  - emits HOLD with confidence 0 when ADX is in `[range_threshold, trend_threshold]`,
+  - exposes its thresholds and ADX period via constructor parameters.
+- The router conforms to the `Strategy` ABC (same `generate_signal` signature, returns
+  `Signal`).
+- The ADX implementation is sourced from `bot/indicators/technical.py` if available; if
+  ADX is not yet present, add a thin helper there (Wilder smoothing, standard ADX
+  formula) and unit-test it.
+- A new test verifies: (a) ADX > 25 routes to trend sub-strategy and forwards its signal,
+  (b) ADX < 20 routes to range sub-strategy and forwards its signal, (c) 20 <= ADX <= 25
+  returns HOLD, (d) router preserves wrapped strategies' confidence values when forwarding.
+- `ruff check .` and `mypy bot/` report 0 errors after changes.
+- No existing strategy module is modified beyond export hookup.
+
+### Constraints
+
+- Do not modify `feature.md`, `CLAUDE.md`, `docs/`, `workflow/`, `.github/`,
+  `Dockerfile`, `.dockerignore`, `requirements.txt`, `requirements-dev.txt`,
+  `config.yaml`, `.env`, `.env.example`, `.gitignore`, `mypy.ini`, `pytest.ini`,
+  `ruff.toml`.
+- Do not alter the `Strategy` ABC contract or the `Signal` dataclass.
+- Do not modify existing strategies' internal logic; the router composes, it does not
+  refactor.
+- Do not change default config values for existing strategies.
+- Do not commit. Do not push.
+- Report every changed file and every command executed.
+
+### Files Likely Involved
+
+- `bot/strategies/regime_router.py` -- new router strategy
+- `bot/strategies/__init__.py` -- export the new strategy if it follows current export style
+- `bot/strategies/base.py` -- read only (ABC and Signal contract)
+- `bot/indicators/technical.py` -- read only or thin ADX helper addition
+- `bot/strategies/ma_crossover.py` -- read only (default trend sub-strategy)
+- `bot/strategies/mean_reversion.py` -- read only (default range sub-strategy)
+- `tests/` -- new tests for routing, threshold boundaries, and ADX helper if added
+
+### Lifecycle Log
+
+- Generated from feature.md T019 at 2026-05-17

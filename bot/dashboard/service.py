@@ -417,14 +417,14 @@ class DashboardService:
         return self._submit(self._run_grid_search(payload))
 
     async def _run_grid_search(self, payload: dict[str, Any]) -> dict[str, Any]:
-        from scripts.optimize_ma import run_grid_search
+        from scripts.optimize_ma import run_grid_search_research
 
         settings = load_settings(self.config_path)
         symbol = str(payload.get("symbol") or settings.exchange.symbol)
         timeframe = str(payload.get("timeframe") or settings.exchange.timeframe)
         limit = int(payload.get("limit") or 500)
         candles = await self._fetch_candles(symbol=symbol, timeframe=timeframe, limit=limit)
-        results = run_grid_search(candles)
+        results = run_grid_search_research(candles)
         payload_out = {
             "symbol": symbol,
             "timeframe": timeframe,

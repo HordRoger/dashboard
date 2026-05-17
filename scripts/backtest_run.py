@@ -10,7 +10,9 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from bot.core.backtester import Backtester  # noqa: E402
+from bot.core.research_backtester import ResearchBacktester  # noqa: E402
 from bot.exchanges.paper_exchange import PaperExchange  # noqa: E402
+from bot.strategies.domain import StrategyConfig, StrategyFamily  # noqa: E402
 from bot.strategies.ma_crossover import MACrossoverStrategy  # noqa: E402
 
 
@@ -44,6 +46,12 @@ def main() -> None:
         default="qwen35-9b-q4-32k",
         help="Ollama model for LLM signal strategy",
     )
+    parser.add_argument(
+        "--engine",
+        choices=["research", "simple"],
+        default="research",
+        help="Backtest engine: research (cost-aware) or simple (naive)",
+    )
     args = parser.parse_args()
 
     candles = asyncio.run(fetch_candles(args.symbol, args.timeframe, args.limit))
@@ -55,13 +63,37 @@ def main() -> None:
         print("LLM backtest: ogni candle richiede 1 chiamata Ollama. Usa --limit basso.")
         strategy = LLMSignalStrategy(model=args.llm_model)
 
-    backtester = Backtester(
-        strategy=strategy,
-        initial_balance_usdt=args.initial_balance,
-        order_fraction=args.order_fraction,
-    )
-    result = backtester.run(candles)
-    print(result.summary())
+    if args.engine == "research":
+        # Build a StrategyConfig for ResearchBacktester
+        config = StrategyConfig(
+            family=StrategyFamily.TIME_SERIES_MOMENTUM,
+        )
+        backtester = ResearchBacktester(
+            strategy=strategy,
+            config=config,
+            initial_balance_usdt=args.initial_balance,
+            timeframe=args.timeframe,
+        )
+        result = backtester.run(candles)
+        print(f"Gross Return: {result.gross_return_pct:.2f}%")
+        print(f"Net Return: {result.net_return_pct:.2f}%")
+        print(f"Total Fees Paid: {result.total_fees_paid:.2f} USDT")
+        print(f"Total Slippage Cost: {result.total_slippage_cost:.2f} USDT")
+        print(f"Turnover Ratio: {result.turnover_ratio:.4f}")
+        print(f"Max Drawdown: {result.max_drawdown_pct:.2f}%")
+        print(f"Annualized Volatility: {result.annualized_volatility_pct:.2f}%")
+        print(f"Net Annualized Sharpe Ratio: {result.net_annualized_sharpe_ratio:.4f}")
+        print(f"Number of Trades: {result.num_trades}")
+    else:
+        # Simple engine (original naive backtester)
+        backtester = Backtester(
+            strategy=strategy,
+            initial_balance_usdt=args.initial_balance,
+            order_fraction=args.order_fraction,
+            timeframe=args.timeframe,
+        )
+        result = backtester.run(candles)
+        print(result.summary())
 
 
 if __name__ == "__main__":

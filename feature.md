@@ -360,6 +360,13 @@ Maintainability:
 | T012 - Add dashboard tests and deployment packaging | medium | Dashboard works locally but lacks automated coverage and current Docker inclusion |
 | T013 - Reconcile documentation and memory drift | medium | `README.md` is current, but older setup / memory files still describe stale behavior |
 | T014 - Add live-readiness evidence capture | medium | Paper-trading duration and operator approval are required by policy but not represented as enforceable runtime evidence |
+| T015 - Cable ResearchBacktester into CLI as the canonical backtest tool | high | Current CLI scripts (`scripts/backtest.py`, `scripts/optimize_ma.py`) use the naive `Backtester` (no fee, no slippage), so every parameter choice and Sharpe estimate is blind to costs. `ResearchBacktester` exists with `net_annualized_sharpe_ratio` but is not reachable from the command line, preventing realistic baselining required by D011 Gate 1 |
+| T016 - Add walk-forward optimization | high | Static grid search produced top combinations with Sharpe 5.36 on 30 days that collapsed to -0.43 over 6 months out-of-sample, confirming severe overfitting. Rolling in-sample/out-of-sample optimization is required before any parameter can be trusted as robust |
+| T017 - Add multi-timeframe trend filter wrapper | high | Naive single-timeframe signals on BTC 1h suffer whipsaw in chop and fade against strong trends. A higher-timeframe trend confirmation wrapper (decorator pattern over existing strategies) should gate signals to reduce noise without altering the underlying strategy logic |
+| T018 - Add volatility-targeted position sizing | medium | Engine currently uses a fixed `order_fraction` (10% default), making risk exposure regime-dependent. Vol-target sizing (`vol_target / realized_vol`) was already anticipated in `RiskParams.volatility_target` but is not consumed by the engine |
+| T019 - Add ADX-based regime router strategy | high | No mechanism exists today to disable strategies incompatible with the current market regime. ADX-based routing (trend strategy when ADX > 25, range strategy when ADX < 20, HOLD in transition) is a low-cost way to combine the strengths of momentum and mean-reversion approaches |
+
+Implementation roadmap for T015..T019 is captured in `.claude/plans/l-inserimento-di-un-signal-witty-deer.md`.
 
 ## OPEN_QUESTIONS
 
@@ -441,4 +448,29 @@ debt and operational hardening, tracked in the task list above.
   Source Feature: T014 -- feature.md F002, NON_FUNCTIONAL_REQUIREMENTS
   Source Seed: legacy-import
   Pending Task State: COMPLETED
+  Last Sync: 2026-05-17
+- TASK-ID: TASK-014
+  Source Feature: T015 -- feature.md F003, F004, NON_FUNCTIONAL_REQUIREMENTS (D011 Gate 1)
+  Source Seed: feature.md TASKS Missing/recommended next tasks
+  Pending Task State: COMPLETED
+  Last Sync: 2026-05-17
+- TASK-ID: TASK-015
+  Source Feature: T016 -- feature.md F003, F004, F012, NON_FUNCTIONAL_REQUIREMENTS
+  Source Seed: feature.md TASKS Missing/recommended next tasks
+  Pending Task State: PENDING
+  Last Sync: 2026-05-17
+- TASK-ID: TASK-016
+  Source Feature: T017 -- feature.md F005, F006, F007, F008
+  Source Seed: feature.md TASKS Missing/recommended next tasks
+  Pending Task State: PENDING
+  Last Sync: 2026-05-17
+- TASK-ID: TASK-017
+  Source Feature: T018 -- feature.md F009, NON_FUNCTIONAL_REQUIREMENTS
+  Source Seed: feature.md TASKS Missing/recommended next tasks
+  Pending Task State: PENDING
+  Last Sync: 2026-05-17
+- TASK-ID: TASK-018
+  Source Feature: T019 -- feature.md F005, F006, F008
+  Source Seed: feature.md TASKS Missing/recommended next tasks
+  Pending Task State: PENDING
   Last Sync: 2026-05-17
