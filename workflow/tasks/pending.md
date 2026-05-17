@@ -913,13 +913,17 @@ existing naive `Backtester` (it is preserved for educational / dashboard parity 
 
 ## TASK-ID: TASK-015
 
-State: PENDING
+State: COMPLETED
 Priority: HIGH
 Type: FEATURE
-Owner: UNASSIGNED
+Owner: codex
 Source Feature: T016 -- feature.md F003, F004, F012, NON_FUNCTIONAL_REQUIREMENTS (Performance / readiness)
 Source File: feature.md
 Created At: 2026-05-17
+Claimed At: 2026-05-17
+Codex Started At: 2026-05-17
+Codex Completed At: 2026-05-17
+Review Started At: 2026-05-17
 
 ### Objective
 

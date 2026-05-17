@@ -1,78 +1,84 @@
-# Codex Prompt — TASK-014
+# Codex Prompt — TASK-015
 
 ## Task
 
-TASK-014: Cable ResearchBacktester into CLI as the canonical backtest tool
+TASK-015: Add walk-forward optimization
 
 ## Context
 
 Project root: C:\Users\paolo\WORKSPACCIO\PROJECTS\trading-bot
 
-You are implementing TASK-014 for the trading-bot project. The goal is to wire
-`ResearchBacktester` (cost-aware, already exposes `net_annualized_sharpe_ratio`) into
-the three CLI entry points that currently use the naive `Backtester` (no fees, no slippage).
+You are implementing TASK-015 for the trading-bot project. The goal is to add a walk-forward
+optimization workflow on top of the cost-aware `ResearchBacktester` to detect and mitigate
+overfitting. Static grid search produced top MA combinations with Sharpe 5.36 on 30 days
+that collapsed to -0.43 over 6 months out-of-sample. Rolling in-sample/out-of-sample
+optimization is required before any parameter set can be trusted.
 
-Current state:
-- `bot/core/research_backtester.py` exists and is fully implemented (TASK-008 done).
-  It exposes `net_annualized_sharpe_ratio` as a key in its result dict.
-- `bot/core/backtester.py` exists (naive engine -- preserve unchanged).
-- `scripts/backtest.py` uses the naive `Backtester` -- needs `--engine` flag.
-- `scripts/backtest_run.py` uses the naive `Backtester` -- needs `--engine` flag.
-- `scripts/optimize_ma.py` uses the naive `Backtester` for grid search ranking -- needs
-  to rank by `net_annualized_sharpe_ratio` via `ResearchBacktester`.
-- pytest baseline: 99 tests passing.
+Current state (after TASK-014):
+- `bot/core/research_backtester.py` fully implemented with `net_annualized_sharpe_ratio`.
+- `scripts/backtest.py`, `scripts/backtest_run.py`, `scripts/optimize_ma.py` wired to use
+  ResearchBacktester with `--engine research` (default).
+- pytest baseline: 138 tests passing (was 99, added 6 CLI engine tests in TASK-014).
 - ruff: 0 errors. mypy: 0 errors.
 
 ## Implementation Instructions
 
-### Step 1 -- Read before writing
+### Step 1 -- Understand the codebase
 
-Before touching any file, read:
-1. `bot/core/research_backtester.py` -- understand its `run()` signature and return dict keys.
-2. `bot/core/backtester.py` -- understand its `run()` signature for backward compat.
-3. `scripts/backtest.py` -- current implementation.
-4. `scripts/backtest_run.py` -- current implementation.
-5. `scripts/optimize_ma.py` -- current implementation.
+Read:
+1. `bot/core/research_backtester.py` -- understand the `run()` output dict and metrics.
+2. `scripts/optimize_ma.py` -- understand the grid search loop structure.
+3. Any existing OHLCV data loading in `bot/data/` or similar.
 
-### Step 2 -- scripts/backtest.py
+### Step 2 -- Create bot/core/walk_forward.py
 
-Add an `--engine` argument (choices: `research`, `simple`; default: `research`).
-When `--engine research`:
-  - Instantiate and call `ResearchBacktester` instead of `Backtester`.
-  - Print all cost-aware metrics: `gross_return_pct`, `net_return_pct`, `total_fees_paid`,
-    `total_slippage_cost`, `turnover_ratio`, `max_drawdown_pct`, `annualized_volatility_pct`,
-    `net_annualized_sharpe_ratio`.
-When `--engine simple`:
-  - Preserve existing behavior exactly.
+Implement a walk-forward orchestrator module with:
+- `WalkForwardSplitter` class or function that splits an OHLCV series into successive
+  (in-sample, out-of-sample) window pairs given:
+  - in_sample_length (e.g., 30 days in candles)
+  - out_of_sample_length (e.g., 10 days in candles)
+  - step (e.g., 5 days, advance by this amount each iteration)
+- `WalkForwardOptimizer` class or function that:
+  - For each window pair:
+    - Runs a parameter grid search on the in-sample slice via ResearchBacktester
+    - Picks the best parameter set by `net_annualized_sharpe_ratio`
+    - Scores that parameter set on the out-of-sample slice via ResearchBacktester
+    - Records in-sample-best and out-of-sample result
+  - Aggregates out-of-sample metrics:
+    - Mean / median net Sharpe across windows
+    - Mean / max drawdown across windows
+    - Fraction of windows with positive net return
+  - Returns a dict with aggregated metrics and per-window history
 
-### Step 3 -- scripts/backtest_run.py
+### Step 3 -- Create scripts/walk_forward.py
 
-Same `--engine` flag with the same logic as Step 2.
+A new CLI script that:
+- Accepts arguments: symbol, timeframe, in-sample-length, out-of-sample-length, step,
+  parameter-grid config (or strategy name to use default grid from optimize_ma.py)
+- Calls `WalkForwardOptimizer` to run the optimization
+- Prints a report with:
+  - Per-window summary: in-sample-best parameters, in-sample Sharpe, out-of-sample Sharpe
+  - Aggregated out-of-sample stats
+  - Warnings if overfitting is detected (e.g., in-sample Sharpe >> out-of-sample Sharpe)
+- Returns structured result dict
 
-### Step 4 -- scripts/optimize_ma.py
+### Step 4 -- Add tests
 
-Add `--engine` flag (choices: `research`, `simple`; default: `research`).
-When `--engine research` (default):
-  - Use `ResearchBacktester` for each grid point.
-  - Rank by `net_annualized_sharpe_ratio` (print this column in the ranking table).
-When `--engine simple`:
-  - Preserve existing behavior exactly (rank by existing Sharpe metric).
+Create `tests/test_walk_forward.py` with:
+- A test for `WalkForwardSplitter` that exercises window boundaries and step behavior
+  against a known fixture of OHLCV data.
+- A test for the full walk-forward end-to-end using a small synthetic OHLCV series
+  (e.g., 100 candles) and a minimal parameter grid (2-3 fast/slow MA pairs).
+  Verify:
+  - Correct number of windows
+  - Result dict contains expected aggregated fields
+  - Out-of-sample aggregates are computed correctly
 
-### Step 5 -- Tests
-
-Add to the `tests/` directory:
-1. A test (`tests/test_cli_engine_routing.py` or similar) that:
-   - Asserts `scripts/backtest.py --engine research` produces output / result dict containing
-     all cost-aware metric keys listed above (mock or stub exchange/data calls as needed).
-   - Asserts `scripts/optimize_ma.py` with default engine routes through `ResearchBacktester`
-     (use `unittest.mock.patch` to inspect calls).
-2. Do not break existing tests.
-
-### Step 6 -- Quality gates
+### Step 5 -- Quality gates
 
 After all changes, run in this exact order:
 1. `python scripts/validate.py` -- must exit 0.
-2. `pytest` -- must pass all tests including new ones.
+2. `pytest` -- must pass all tests (baseline was 138, expect ~142-145 with new walk-forward tests).
 3. `ruff check .` -- must report 0 errors.
 4. `mypy bot/` -- must report 0 errors.
 
@@ -81,15 +87,17 @@ After all changes, run in this exact order:
 - Do NOT modify: `feature.md`, `CLAUDE.md`, `docs/`, `workflow/`, `.github/`,
   `Dockerfile`, `.dockerignore`, `requirements.txt`, `requirements-dev.txt`,
   `config.yaml`, `.env`, `.env.example`, `.gitignore`, `mypy.ini`, `pytest.ini`, `ruff.toml`.
-- Do NOT change `ResearchBacktester`'s public interface or output keys.
-- Do NOT remove or rename `bot/core/backtester.py`.
-- Do NOT change default risk parameters or fee/slippage defaults.
+- Walk-forward must use `ResearchBacktester` (cost-aware) for BOTH in-sample and out-of-sample;
+  do NOT use the naive `Backtester`.
+- Do NOT modify `ResearchBacktester`'s public interface or output keys.
+- Do NOT change default risk parameters or strategy defaults.
 - Do NOT commit. Do NOT push.
 
 ## Required output
 
 Report:
-- Every file changed or created (with a one-line description of what changed).
+- Every file changed or created (with a one-line description).
 - Every command executed and its result.
 - Before/after error counts for ruff and mypy.
-- Final pytest count (e.g., "102/102 PASSED").
+- Final pytest count (e.g., "142/142 PASSED").
+- Summary of walk-forward design decisions (window selection, aggregation method, etc.).

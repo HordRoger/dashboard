@@ -1,5 +1,42 @@
 ﻿# Done Tasks
 
+## TASK-015 — REVIEW_PASSED — 2026-05-17
+
+State: COMPLETED
+Source Feature: T016 -- feature.md F003, F004, F012, NON_FUNCTIONAL_REQUIREMENTS
+
+### Review Result: PASSED (all acceptance criteria satisfied)
+
+| # | Criterio | Esito |
+|---|----------|-------|
+| 1 | validate.py exits 0 | PASS |
+| 2 | pytest 146/146 no regressions | PASS |
+| 3a | WalkForwardSplitter with configurable in/out/step | PASS |
+| 3b | Grid search in-sample via ResearchBacktester, best by net_annualized_sharpe_ratio | PASS |
+| 3c | OOS scoring via ResearchBacktester | PASS |
+| 3d | Aggregation: mean/median Sharpe, mean/max drawdown, positive fraction | PASS |
+| 4 | CLI with symbol, timeframe, in/out length, step, report + dict | PASS |
+| 5a | Splitter boundary fixture tests | PASS |
+| 5b | End-to-end synthetic OOS with aggregated fields | PASS |
+| 6 | Report distinguishes IS-best params per window from aggregated OOS metrics | PASS |
+| 7 | ruff 0 errors, mypy bot/ 0 errors | PASS |
+
+Constraints: ResearchBacktester used for both IS and OOS (never naive Backtester); public interface unchanged; risk defaults unchanged; no protected files modified.
+
+Minor soft notes (non-blocking): two `# type: ignore` in scripts/walk_forward.py lines 29/49; WindowResult start/end fields recomputed from step indices (duplicate of splitter logic, not functionally incorrect).
+
+---
+
+## TASK-015 — CODEX_DONE — 2026-05-17
+
+State: CODEX_DONE
+Source Feature: T016 -- feature.md F003, F004, F012, NON_FUNCTIONAL_REQUIREMENTS
+
+### Summary
+Walk-forward optimization workflow added. WalkForwardSplitter + WalkForwardOptimizer in bot/core/walk_forward.py. CLI driver in scripts/walk_forward.py. 8 comprehensive tests in tests/test_walk_forward.py. pytest 146/146, ruff 0, mypy 0.
+
+---
+
 ## TASK-014 — REVIEW_PASSED — 2026-05-17
 
 State: COMPLETED
