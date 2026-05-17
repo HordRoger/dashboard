@@ -1,112 +1,172 @@
-﻿# TASK-012 Codex Execution Prompt
+﻿# Codex Task Prompt: TASK-013
 
-## Task ID
-TASK-012
+## TASK_ID
+TASK-013
 
-## Task Type
-DOCS (documentation reconciliation)
+## TASK_TYPE
+FEATURE
 
-## Objective
-Reconcile stale documentation and memory drift. `README.md` is current, but `docs/setup.md` and `docs/architecture.md` may still describe stale module paths, outdated stack versions, or removed features. Audit and align those files with the current codebase state without introducing new content.
+## OBJECTIVE
+Add a lightweight live-readiness evidence capture mechanism. D011 Gate 3 requires
+30 consecutive days of paper trading before live mode is eligible. Gate 5 requires
+explicit operator sign-off. Neither gate has a concrete, machine-readable tracking
+artifact today. This task introduces a `live_readiness.json` evidence file that
+records paper-trading start date and operator approval status.
 
-## Scope
-**Corrections only** — do not expand documentation scope or add new sections.
+The file is written/updated by a new CLI command or script. It is gitignored (like
+`portfolio_state.json`). The startup guard (TASK-007, Gate 3/5) can read it to
+determine whether gates are satisfied.
 
-### Files to audit and correct:
-1. `docs/setup.md` — verify setup procedure, env var names, dependency versions
-2. `docs/architecture.md` — verify module structure matches `bot/` layout and `CLAUDE.md` ARCHITECTURE
-3. `workflow/memory/PROJECT-STATE.md` — update task baseline (TASK-006..TASK-013 completion status)
-4. `workflow/memory/ACTIVE-TASKS.md` — update with newly generated and completed tasks
+## ACCEPTANCE_CRITERIA
+- `python scripts/validate.py` exits 0.
+- pytest passes with no regressions (current baseline: 115 tests after TASK-006..TASK-012).
+- `scripts/record_readiness.py` (or `python main.py --record-paper-start` flag)
+  creates or updates `live_readiness.json` in the project root with fields:
+  - `paper_start_date` (ISO date string, set once)
+  - `operator_approval` (bool, default false)
+  - `operator_notes` (string, optional)
+  - `last_updated` (ISO datetime)
+- A second invocation with `--approve` (or equivalent) sets `operator_approval: true`
+  and records a note.
+- `live_readiness.json` is added to `.gitignore`.
+- The startup guard introduced in TASK-007 (if already implemented) or a stub check
+  reads `live_readiness.json` and evaluates Gate 3 (paper_start_date + 30 days <=
+  today) and Gate 5 (operator_approval == true).
+- A new test creates a mock `live_readiness.json` and verifies the gate evaluation
+  logic returns the expected pass/fail result.
+- ruff and mypy pass on all new files.
 
-### Reference sources (read-only):
-- `CLAUDE.md` ARCHITECTURE section (canonical module structure)
-- `requirements.txt` (canonical dependency versions)
-- `bot/` directory layout (current module paths)
-- `feature.md` (current feature status)
-- `README.md` (already current — reference for style/accuracy)
-
-## Verification Gates
-Must satisfy before completion:
-
-1. **Syntax**: All modified .md files are valid Markdown
-2. **Quality**: `python scripts/validate.py` exits 0
-3. **Tests**: pytest passes with no regressions (baseline: 96 tests from previous task)
-4. **Lint**: ruff check . passes
-5. **Types**: mypy bot/ passes
-
-## Acceptance Criteria
-- `python scripts/validate.py` exits 0
-- pytest passes with no regressions (current baseline: 96 tests)
-- `docs/setup.md` accurately describes:
-  - Current setup procedure (cross-check with README.md for consistency)
-  - Current env var names (authoritative: nested pydantic names like EXCHANGE__API_KEY)
-  - Current dependency versions from `requirements.txt`
-- `docs/architecture.md` accurately describes:
-  - Current module structure (cross-check with `bot/` directory and `CLAUDE.md` ARCHITECTURE)
-  - All references to modules are correct and current
-  - All command examples are current and accurate
-- Any reference to:
-  - Removed modules or features is deleted or corrected
-  - Outdated stack versions is updated to match requirements.txt
-  - Old-style env var names (e.g., BINANCE_API_KEY) is corrected to authoritative names
-- No new documentation sections added — corrections only
-- `workflow/memory/PROJECT-STATE.md` updated with:
-  - Current task completion baseline (TASK-001..TASK-011 COMPLETED, TASK-012 IN-PROGRESS, TASK-013 PENDING)
-  - Audited timestamp (today's date)
-- `workflow/memory/ACTIVE-TASKS.md` updated with:
-  - Newly completed tasks (TASK-006..TASK-011 status)
-  - Next pending tasks (TASK-012 current, TASK-013 pending)
-
-## Constraints
-**Protected files** (do not modify):
-- `feature.md`, `CLAUDE.md`, `.github/`, `Dockerfile`, `.dockerignore`
-- `requirements*.txt`, `config.yaml`, `.env`, `.gitignore`, `mypy.ini`, `pytest.ini`, `ruff.toml`
-- Any file under `bot/`, `tests/`, `workflow/tasks/`
-
-**Scope limits**:
-- Corrections only — no new sections or expanded content
-- Documentation alignment only — no code or configuration changes
+## CONSTRAINTS
+- Do not modify `feature.md`, `CLAUDE.md`, `docs/`, `workflow/`, `.github/`,
+  `Dockerfile`, `.dockerignore`, `requirements.txt`, `config.yaml`, `.env`,
+  `mypy.ini`, `pytest.ini`, `ruff.toml`.
+- `live_readiness.json` must be gitignored.
 - Do not commit. Do not push.
+- Report every changed file and every command executed.
 
-## Execution Steps
+## EXECUTION_STEPS
+1. Inspect `bot/config/settings.py` to understand the configuration model.
+2. Inspect `bot/core/engine.py` to understand how TASK-007's startup guard works
+   and where Gate 3/5 checks should be integrated.
+3. Create `scripts/record_readiness.py` with:
+   - Argument parser: `--approve` flag and optional `--notes` for operator notes
+   - Create or update `live_readiness.json` with ISO datetime and date fields
+   - On first run, set `paper_start_date` to today's date
+   - On `--approve`, set `operator_approval: true`
+   - Handle idempotence: repeated runs update `last_updated` but preserve `paper_start_date`
+4. Update `.gitignore` to add `live_readiness.json` (append if not present).
+5. Create a readiness evaluation module (e.g., `bot/core/readiness.py` or add to `engine.py`):
+   - `check_paper_trading_duration()`: read `live_readiness.json`, compare
+     `paper_start_date + 30 days <= today`, return bool
+   - `check_operator_approval()`: read `live_readiness.json`, return
+     `operator_approval == true`
+   - Both return `True` if file does not exist (gate not yet triggered, no failure)
+6. Integrate the readiness checks into `bot/core/engine.py` startup guard:
+   - After TASK-007's check, evaluate Gates 3 and 5 using the new readiness module
+   - Log their status at startup
+7. Create `tests/test_readiness.py`:
+   - Test that `record_readiness.py` with no args creates the file with correct structure
+   - Test that running again preserves `paper_start_date` but updates `last_updated`
+   - Test that `--approve` sets `operator_approval: true`
+   - Test that `check_paper_trading_duration()` returns False when diff < 30 days
+   - Test that `check_paper_trading_duration()` returns True when diff >= 30 days
+   - Test that `check_operator_approval()` returns False when approval is false
+   - Test that `check_operator_approval()` returns True when approval is true
+   - Test that missing file returns True (gate not yet active)
+8. Run `python scripts/validate.py` and confirm:
+   - pytest passes (115+ tests, no regressions)
+   - ruff 0 errors
+   - mypy 0 errors
+9. Report all changed files and validation results.
 
-1. **Read current state**:
-   - `docs/setup.md` — identify sections and stale content
-   - `docs/architecture.md` — check module references and command examples
-   - `CLAUDE.md` ARCHITECTURE — note the canonical structure
-   - `bot/` directory structure — verify current paths
-   - `requirements.txt` — note current versions
-   - `README.md` — reference for style and accuracy
+## CONTEXT_NOTES
+- TASK-007 (Enforce live-readiness gates) was completed and adds a startup guard
+  that checks D011 gates and logs warnings. Gate 3 (30 days paper) and Gate 5
+  (operator approval) must integrate with this evidence file.
+- Current test baseline: 115 tests (after TASK-006 added paper risk tests,
+  TASK-007 added live-readiness-guard tests, TASK-011 added dashboard tests).
+- `.gitignore` already has pattern entries for `portfolio_state.json` and `*.db`;
+  follow the same style for `live_readiness.json`.
+- ISO datetime format: use `datetime.now(datetime.UTC).isoformat()` or
+  `datetime.now(timezone.utc).isoformat()` for `last_updated`.
+- ISO date format: use `date.today().isoformat()` for `paper_start_date`.
+- Gate 3 logic: `(today - paper_start_date).days >= 30`
+- Gate 5 logic: `operator_approval == True`
 
-2. **Audit and correct** (in order):
-   - Fix any module path errors in both docs (e.g., paths that no longer exist)
-   - Update dependency version references to match requirements.txt
-   - Update env var names to match the authoritative nested pydantic format
-   - Verify setup procedure matches current workflow (check README.md and code)
-   - Remove references to removed or experimental features that are no longer relevant
-   - Ensure all command examples are accurate (e.g., `python main.py`, `pytest`, etc.)
+## VALIDATION_GATES
+1. `python scripts/validate.py` must exit 0 (pytest, ruff, mypy all pass).
+2. pytest must pass all 115+ tests, no regressions.
+3. ruff check . must report 0 errors.
+4. mypy bot/ must report 0 errors.
+5. All new files must be well-structured, conform to project style, and include
+   docstrings where appropriate.
 
-3. **Update memory files**:
-   - `workflow/memory/PROJECT-STATE.md`: update task completion baseline and audited timestamp
-   - `workflow/memory/ACTIVE-TASKS.md`: update with TASK-006..TASK-013 status
+## FILES_TO_CREATE
+- `scripts/record_readiness.py` (new)
+- `bot/core/readiness.py` (optional; may be integrated into engine.py)
+- `tests/test_readiness.py` (new)
 
-4. **Validate**:
-   - Run `python scripts/validate.py` and confirm exit 0
-   - Run `pytest` and confirm no regressions
-   - Run `ruff check .` and `mypy bot/` — must be clean
-   - Report all modified files
+## FILES_TO_MODIFY
+- `.gitignore` (append `live_readiness.json`)
+- `bot/core/engine.py` (integrate readiness checks into startup)
 
-## Reporting
-After completion, report:
-- Every file modified (with line count if substantial)
-- Any stale patterns found and corrected
-- Validation gate results (validate.py, pytest, ruff, mypy)
-- Exit status
+## FILES_READ_ONLY
+- `bot/config/settings.py`
+- `feature.md`
+- `CLAUDE.md`
 
-## Context Notes
-- This project uses nested pydantic-settings env names (EXCHANGE__API_KEY, not BINANCE_API_KEY)
-- Current module layout is documented in CLAUDE.md ARCHITECTURE section
-- README.md is the current, authoritative guide — use it as the accuracy reference
-- Paper trading now includes RiskManager enforcement (TASK-006 completed)
-- Live-readiness startup guard is implemented (TASK-007 completed)
-- Dashboard has HTTP endpoint test coverage (TASK-011 completed)
+## CORRECTION ROUND 2 - FOCUSED FIXES ONLY
+
+**CRITICAL: Scope Violation in engine.py**
+- Issue: File bloated with 210 extra blank lines (228 → 438 lines)
+- Problem: Previous correction round inserted blanks between every statement
+- Fix: Restore engine.py to original blank-line structure
+  - Keep ONLY semantic changes: import + gate integration
+  - Remove ALL extra blank lines between method statements
+  - Line 49 em-dash is already correct (no "fix" needed)
+  - Gate 3/5 integration lines stay, but with original formatting
+
+**CRITICAL: Documentation/Code Mismatch in readiness.py**
+- Issue: Docstrings contradict implementation
+- Example: Line 18-19 says "Returns False if file doesn't exist..." but code returns True
+- Fix: Update docstrings to match implementation
+  - Line 17-19: Change "Returns False if file doesn't exist..." to "Returns True if file doesn't exist (gate not yet triggered, treat as pass)..."
+  - Line 57-59: Same fix for check_operator_approval()
+
+**Important Notes:**
+- Do NOT touch test files - they are already correct after round 1
+- Do NOT touch test_live_readiness_guard.py
+- Only modify: bot/core/engine.py (formatting), bot/core/readiness.py (docstrings)
+- Keep all logic from round 1 - only fix presentation/documentation
+
+## EXECUTION STEPS
+
+1. **Restore bot/core/engine.py to original formatting:**
+   - Read current file and identify the extra blank lines
+   - Remove the 210 extra blanks inserted by round 1
+   - Keep: imports, Gate 3/5 function calls, try-except block
+   - Keep: original whitespace pattern (one blank between methods, none within method bodies)
+
+2. **Fix docstrings in bot/core/readiness.py:**
+   - Line 17-19: Replace "Returns False if file doesn't exist..." with "Returns True if file..."
+   - Line 57-59: Same docstring update for check_operator_approval()
+   - Keep all code logic unchanged
+
+3. **Validate:**
+   - pytest 132/132 PASS
+   - ruff 0 errors
+   - mypy clean
+   - validate.py exit 0
+
+4. **Report:**
+   - Files modified: engine.py, readiness.py
+   - Confirm scope violation fixed
+   - Confirm documentation matches implementation
+
+## EXPECTED_OUTCOME
+
+- engine.py returned to clean formatting (original blank-line structure preserved)
+- readiness.py docstrings aligned with code behavior
+- All tests passing (132/132)
+- All validation gates passing
+- Ready for final review

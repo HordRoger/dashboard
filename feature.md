@@ -440,5 +440,5 @@ debt and operational hardening, tracked in the task list above.
 - TASK-ID: TASK-013
   Source Feature: T014 -- feature.md F002, NON_FUNCTIONAL_REQUIREMENTS
   Source Seed: legacy-import
-  Pending Task State: PENDING
-  Last Sync: 2026-05-16
+  Pending Task State: COMPLETED
+  Last Sync: 2026-05-17

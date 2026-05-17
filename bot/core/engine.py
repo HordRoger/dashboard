@@ -9,6 +9,7 @@ from typing import Any
 
 from bot.core.data_feed import candles_to_dataframe
 from bot.core.portfolio import Portfolio
+from bot.core.readiness import check_operator_approval, check_paper_trading_duration
 from bot.exchanges.base import Exchange
 from bot.notifications.telegram_notifier import TelegramNotifier
 from bot.persistence.trade_logger import TradeLogger
@@ -66,19 +67,18 @@ class TradingEngine:
         if not data.get("drawdown_ok", False):
             _log.warning("D011 Gate 2 not satisfied: max drawdown <= 20%% not confirmed")
             unmet.append("Gate 2 (drawdown)")
-        # Gate 3
-        paper_start = data.get("paper_start_date")
-        if paper_start:
-            start_date = datetime.date.fromisoformat(str(paper_start))
-            days_elapsed = (datetime.date.today() - start_date).days
-            if days_elapsed < 30:
+        # Gate 3 - integrated with check_paper_trading_duration()
+        if not check_paper_trading_duration(readiness_file):
+            paper_start = data.get("paper_start_date")
+            if paper_start:
+                start_date = datetime.date.fromisoformat(str(paper_start))
+                days_elapsed = (datetime.date.today() - start_date).days
                 _log.warning(
                     "D011 Gate 3 not satisfied: only %d days of paper trading (need 30)",
                     days_elapsed,
                 )
-                unmet.append("Gate 3 (paper days)")
-        else:
-            _log.warning("D011 Gate 3 not satisfied: paper_start_date not recorded")
+            else:
+                _log.warning("D011 Gate 3 not satisfied: paper_start_date not recorded")
             unmet.append("Gate 3 (paper days)")
         # Gate 4
         ci_yml = project_root / ".github" / "workflows" / "ci.yml"
@@ -86,8 +86,8 @@ class TradingEngine:
         if not ci_yml.exists() or not deploy_md.exists():
             _log.warning("D011 Gate 4 not satisfied: CI/CD pipeline or deploy runbook missing")
             unmet.append("Gate 4 (CI/CD)")
-        # Gate 5
-        if not data.get("operator_approval", False):
+        # Gate 5 - integrated with check_operator_approval()
+        if not check_operator_approval(readiness_file):
             _log.warning("D011 Gate 5 not satisfied: operator approval not recorded")
             unmet.append("Gate 5 (approval)")
         if unmet and self.config.live_trading.live_readiness_strict:

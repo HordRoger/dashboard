@@ -57,7 +57,15 @@ def _patch_project_root(tmp_path: Path) -> Any:
 async def test_live_mode_no_readiness_file_emits_warnings(
     caplog: pytest.LogCaptureFixture, tmp_path: Path
 ) -> None:
-    """mode=live with no readiness file emits D011 warnings for each unmet gate."""
+    """mode=live with no readiness file emits D011 warnings for unmet gates 1, 2, 4.
+
+    When readiness file is missing:
+    - Gate 1 (Sharpe) always fails (sharpe_ok not set)
+    - Gate 2 (drawdown) always fails (drawdown_ok not set)
+    - Gate 3 (paper days) passes (file missing = gate not yet triggered)
+    - Gate 4 (CI/CD) fails (files don't exist in tmp_path)
+    - Gate 5 (approval) passes (file missing = gate not yet triggered)
+    """
     engine = _make_engine("live", live_readiness_strict=False)
 
     # Ensure no live_readiness.json exists in tmp_path
@@ -76,9 +84,11 @@ async def test_live_mode_no_readiness_file_emits_warnings(
 
     assert len(d011_msgs) >= 2, f"Expected multiple D011 warnings, got: {d011_msgs}"
     combined = " ".join(d011_msgs)
-    # Gate 3 and Gate 5 must always fire when no file is present
-    assert "Gate 3" in combined or "paper_start_date" in combined, combined
-    assert "Gate 5" in combined or "operator approval" in combined, combined
+    # When file is missing: Gate 1 and Gate 2 must fire, Gate 4 must fire (CI/CD files missing)
+    # Gate 3 and Gate 5 should NOT fire because file missing means "gate not yet triggered"
+    assert "Gate 1" in combined, combined
+    assert "Gate 2" in combined, combined
+    assert "Gate 4" in combined, combined
 
 
 @pytest.mark.asyncio
@@ -99,10 +109,15 @@ async def test_paper_mode_no_warnings(caplog: pytest.LogCaptureFixture) -> None:
 
 @pytest.mark.asyncio
 async def test_live_mode_strict_raises(tmp_path: Path) -> None:
-    """mode=live with live_readiness_strict=True raises RuntimeError when gates are unmet."""
+    """mode=live with live_readiness_strict=True raises RuntimeError when gates are unmet.
+
+    When readiness file is missing, gates 1, 2, and 4 will be unmet (regardless of
+    the semantic that gate 3 and 5 are "not yet triggered"). Since there are unmet gates,
+    strict mode must raise.
+    """
     engine = _make_engine("live", live_readiness_strict=True)
 
-    # No readiness file → all gates unmet → strict mode must raise
+    # No readiness file → gates 1,2,4 unmet → strict mode must raise
     readiness = tmp_path / "live_readiness.json"
     if readiness.exists():
         readiness.unlink()
