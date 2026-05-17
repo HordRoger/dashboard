@@ -1,5 +1,46 @@
 ﻿# Done Tasks
 
+## TASK-018 — REVIEW_PASSED — 2026-05-17
+
+State: COMPLETED
+Source Feature: T019 -- feature.md F005, F006, F008
+
+### Review Result: PASSED (18/18 checklist items)
+
+| # | Criterion | Result |
+|---|-----------|--------|
+| 1 | validate.py exits 0 | PASS |
+| 2 | pytest 171/171 no regressions | PASS |
+| 3a | trend_strategy/range_strategy constructor args | PASS |
+| 3b | adx_period=14/trend_threshold=25/range_threshold=20 defaults | PASS |
+| 3c | ADX computed via technical.py (Wilder smoothing) | PASS |
+| 3d | ADX > 25 routes to trend strategy | PASS |
+| 3e | ADX < 20 routes to range strategy | PASS |
+| 3f | transition zone HOLD confidence=0.0 | PASS |
+| 3g | insufficient data HOLD confidence=0.0 | PASS |
+| 4 | Strategy ABC conformed to | PASS |
+| 5 | RegimeRouterStrategy exported in __init__.py | PASS |
+| 6a | test: ADX>25 routes to trend | PASS |
+| 6b | test: ADX<20 routes to range | PASS |
+| 6c | test: transition zone HOLD | PASS |
+| 6d | test: confidence preserved | PASS |
+| 6e | test: ADX helper unit test | PASS |
+| 7 | ruff 0 errors | PASS |
+| 8 | mypy 0 errors (39 source files) | PASS |
+
+Soft notes: feature.md has cosmetic table whitespace change (non-semantic). ADX uses Python loop Wilder smoothing (no pandas_ta dep, correct but O(n*period)). Transition-zone/insufficient-data HOLD reason strings are informative.
+
+---
+
+## TASK-018 — CODEX_DONE — 2026-05-17
+
+State: CODEX_DONE
+Source Feature: T019 -- feature.md F005, F006, F008
+
+Codex Runner completed at 2026-05-17. 4 files created/modified (bot/strategies/regime_router.py NEW, bot/indicators/technical.py MODIFIED adx() added, bot/strategies/__init__.py MODIFIED, tests/test_regime_router.py NEW 13 tests). Sanity checks: pytest 171/171, ruff 0, mypy 0 (39 files), validate.py exit 0. Transitioned to CODEX_DONE. Gate set to LOCKED_BY_REVIEW.
+
+---
+
 ## TASK-016 — REVIEW_PASSED — 2026-05-17
 
 State: COMPLETED

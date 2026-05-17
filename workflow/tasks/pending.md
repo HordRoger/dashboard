@@ -1121,13 +1121,14 @@ field is already anticipated in code but is not consumed. This task wires it: wh
 
 ## TASK-ID: TASK-018
 
-State: PENDING
+State: COMPLETED
 Priority: HIGH
 Type: FEATURE
-Owner: UNASSIGNED
+Owner: codex
 Source Feature: T019 -- feature.md F005, F006, F008
 Source File: feature.md
 Created At: 2026-05-17
+Claimed At: 2026-05-17
 
 ### Objective
 
