@@ -1055,13 +1055,18 @@ preserving the wrapped strategy's signal type and confidence semantics.
 
 ## TASK-ID: TASK-017
 
-State: PENDING
+State: COMPLETED
 Priority: MEDIUM
 Type: FEATURE
-Owner: UNASSIGNED
+Owner: codex
 Source Feature: T018 -- feature.md F009, NON_FUNCTIONAL_REQUIREMENTS
 Source File: feature.md
 Created At: 2026-05-17
+Claimed At: 2026-05-17
+Codex Started At: 2026-05-17
+Codex Completed At: 2026-05-17
+Review Started At: 2026-05-17
+Completed At: 2026-05-17
 
 ### Objective
 

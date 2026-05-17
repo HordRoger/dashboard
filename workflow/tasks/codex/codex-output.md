@@ -1,13 +1,21 @@
-# Codex Output — TASK-018
+# Codex Output — TASK-017
 
 ## Status: CODEX_DONE
 
-## Files Created or Modified
+Completed At: 2026-05-17
 
-1. `bot/strategies/regime_router.py` — NEW: RegimeRouterStrategy composing trend/range sub-strategies via ADX routing
-2. `bot/indicators/technical.py` — MODIFIED: added `adx()` helper (Wilder smoothing, standard formula)
-3. `bot/strategies/__init__.py` — MODIFIED: added RegimeRouterStrategy export
-4. `tests/test_regime_router.py` — NEW: 13 tests covering routing, confidence, ADX helper, edge cases
+## Files Modified
+
+1. `bot/core/engine.py` — Added `_compute_vol_aware_fraction()` method and wired it into
+   the order-sizing path in `run_once()`. Added `risk_params` constructor parameter.
+   Added imports: `math`, `numpy`.
+
+2. `tests/test_vol_sizing.py` — NEW. 5 tests covering:
+   - `test_vol_aware_sizing_high_vol_regime`: high-vol -> smaller fraction
+   - `test_vol_aware_sizing_low_vol_regime`: low-vol -> fraction within [0.01, 0.50]
+   - `test_vol_aware_sizing_with_zero_volatility_target`: vol_target=0 -> None (fallback)
+   - `test_vol_aware_sizing_insufficient_lookback`: < 20 candles -> None (fallback)
+   - `test_vol_aware_sizing_clamping`: very low vol -> fraction clamped to 0.50
 
 ## Commands Executed
 
@@ -15,31 +23,20 @@
 python scripts/validate.py
 ```
 
-## Validation Results
+Output:
+- pytest: 176 passed, 1 warning in 3.08s (171 baseline + 5 new)
+- ruff: All checks passed!
+- mypy: Success: no issues found in 39 source files
+- EXIT CODE: 0 -- PASS all gates passed
 
-- pytest: 171 passed (no regressions, 13 new tests added)
-- ruff: 0 errors
-- mypy: 0 errors (39 source files)
-- validate.py exit code: 0
+## Implementation Summary
 
-## Acceptance Criteria
+- Lookback window: 20 candles (default, documented in code)
+- Annualization: sqrt(365 * 24) -- assumes 1h candles (documented in code)
+- Clamp bounds: [0.01, 0.50] (documented in code)
+- Fallback conditions: vol_target <= 0, < 20 candles, realized_vol <= 0
+- RiskManager gate still enforced AFTER vol-target sizing
 
-1. [PASS] validate.py exits 0
-2. [PASS] pytest 171 passed, no regressions
-3. [PASS] RegimeRouterStrategy:
-   - trend_strategy/range_strategy constructor args with correct defaults
-   - adx_period=14, trend_threshold=25, range_threshold=20
-   - ADX computed via Wilder smoothing from technical.py
-   - ADX > 25 → trend strategy signal
-   - ADX < 20 → range strategy signal
-   - 20 ≤ ADX ≤ 25 → HOLD confidence=0.0
-   - insufficient data → HOLD confidence=0.0
-4. [PASS] Strategy ABC conformed to
-5. [PASS] RegimeRouterStrategy exported in __init__.py
-6. [PASS] test_regime_router.py covers cases a-e
-7. [PASS] ruff 0 errors
-8. [PASS] mypy 0 errors
+## Deviations from Acceptance Criteria
 
-## Deviations
-
-None.
+None. All 9 acceptance criteria satisfied.

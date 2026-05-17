@@ -11,7 +11,7 @@ the project is **not live-ready by policy or by implementation guardrails yet**.
 
 ## CURRENT_SNAPSHOT
 
-Audited: 2026-05-16
+Audited: 2026-05-17
 
 Current operating surfaces:
 - CLI bot runtime via `main.py`
@@ -21,9 +21,9 @@ Current operating surfaces:
 
 Current validation baseline:
 - `python scripts/validate.py` passes
-- pytest: 94 tests passing
+- pytest: 171 tests passing
 - ruff: passing
-- mypy: passing
+- mypy: passing (39 source files)
 
 Current product posture:
 - **Paper trading / backtesting / local dashboard:** usable today
@@ -66,21 +66,21 @@ External services:
 
 | Area | Current state | Notes |
 |---|---|---|
-| Paper trading | implemented with gap | Real OHLCV + simulated fills work, but `RiskManager` is not currently wired into paper mode |
-| Live trading | implemented with gaps | Binance spot path exists, but live-readiness gates are documented rather than enforced in code |
+| Paper trading | implemented | Real OHLCV + simulated fills work; `RiskManager` enforced in paper mode (TASK-006) |
+| Live trading | implemented with gap | Binance spot path exists; startup guard (TASK-007) and order-placement retry (TASK-009) added; credential-in-YAML acceptance is still policy-only |
 | Standard backtesting | implemented | CSV and live-OHLCV flows work |
-| Research backtesting | implemented with gap | Cost modeling exists, but net annualized Sharpe is not yet exposed |
-| Risk management | implemented with gap | Mandatory in live path; not yet parity-matched in paper path |
+| Research backtesting | implemented | Cost modeling and net annualized Sharpe exposed (TASK-008); walk-forward optimization and CLI wiring added (TASK-014, TASK-015) |
+| Risk management | implemented | Mandatory in both live and paper paths (TASK-006) |
 | Persistence | implemented | SQLite trade log + paper portfolio state |
-| Dashboard | implemented with follow-up work | Operative locally; lacks dedicated automated tests and is not packaged in current Docker image |
+| Dashboard | implemented with follow-up work | Operative locally; automated tests added (TASK-011); Docker packaging still pending |
 | Deployment / CI | implemented | GitHub Actions, Dockerfile, `.dockerignore`, and runbook present |
-| Documentation | partially aligned | `README.md` added; some older docs / memory still drift from current behavior |
+| Documentation | aligned | docs/setup.md and docs/architecture.md corrected to match current behavior (TASK-012) |
 
 ## FEATURES
 
 ### F001 - Paper trading
 
-Status: implemented with gap
+Status: implemented
 
 Description:
 Simulated trading using real Binance OHLCV data. Orders are not placed on any exchange.
@@ -91,14 +91,11 @@ Verified today:
 - Orders do not reach Binance.
 - Real Binance OHLCV candles are used for price reference.
 - Portfolio state is saved and reloadable.
-
-Open gap:
-- `RiskManager` is **not currently enforced in paper mode**, so paper/live behavior is
-  not yet identical.
+- `RiskManager` is enforced in paper mode (identical gate to live mode, wired in TASK-006).
 
 ### F002 - Live trading (Binance spot)
 
-Status: implemented with gaps
+Status: implemented with gap
 Risk: HIGH - places real orders when enabled.
 
 Description:
@@ -109,12 +106,11 @@ Verified today:
 - Binance exchange adapter exists.
 - Testnet mode is configurable.
 - `RiskManager` is enforced before live orders.
+- D011 startup guard logs WARNING per unmet gate; strict mode raises RuntimeError (TASK-007).
+- Order placement retries on transient errors: 3 attempts, 2s base (TASK-009).
+- Env var documentation aligned with `EXCHANGE__API_KEY` runtime names (TASK-010).
 
-Open gaps:
-- Live-readiness gates from D011 are documented but not enforced by runtime startup.
-- Retry/backoff exists for OHLCV fetches, but not yet for order placement.
-- The current loader reads nested env names such as `EXCHANGE__API_KEY`; older docs still
-  mention friendlier aliases such as `BINANCE_API_KEY`.
+Open gap:
 - The config model still accepts credential values from YAML if an operator places them there;
   "environment only" is policy, not a hard runtime guarantee yet.
 
@@ -143,7 +139,7 @@ Verified:
 
 ### F004 - Research backtesting
 
-Status: implemented with gap
+Status: implemented
 
 Description:
 Cost-aware backtester for research-grade analysis. Models trading fees and slippage
@@ -157,10 +153,9 @@ Current metrics:
 - `turnover_ratio`
 - `max_drawdown_pct`
 - `annualized_volatility_pct`
+- `net_annualized_sharpe_ratio` (added TASK-008; wired as CLI default via TASK-014)
 
-Open gap:
-- D010 / D011 name the research path as the canonical live-readiness instrument, but
-  `ResearchBacktester` does not yet expose net annualized Sharpe ratio.
+Walk-forward optimization over rolling in-sample / out-of-sample windows added (TASK-015).
 
 ### F005 - Strategy: MA crossover
 
@@ -213,7 +208,7 @@ Default config: `min_agreement=0.6`
 
 ### F009 - Risk management
 
-Status: implemented with gap
+Status: implemented
 
 Description:
 `RiskManager` enforces hard limits before orders. Failed checks drop the order immediately;
@@ -227,8 +222,9 @@ Configured limits:
 | Max daily loss | `max_daily_loss_pct` | 1% of portfolio value |
 | Max drawdown from peak | `max_drawdown_pct` | 5% of portfolio value |
 
-Open gap:
-- enforced in live mode today, but not yet in paper mode
+Enforced in both live and paper modes since TASK-006. Volatility-targeted position sizing
+(`RiskParams.volatility_target`) is anticipated in the data model but not yet consumed
+by the engine (pending TASK-017).
 
 ### F010 - Trade persistence
 
@@ -281,9 +277,11 @@ Safety:
 - does not expose API secrets in dashboard responses
 - requires explicit live confirmation before manual or continuous live execution
 
-Open gaps:
-- no dedicated automated test suite yet
-- not included in the current Docker image / runbook path
+Open gap:
+- not included in the current Docker image / runbook path (out of scope for current milestone)
+
+Resolved gap:
+- dedicated automated test suite added (TASK-011): 10 HTTP-level tests covering 8 endpoints
 
 ## NON_FUNCTIONAL_REQUIREMENTS
 
@@ -293,26 +291,28 @@ Security:
 - `.gitignore` blocks `.env`, `*.db`, `*.log`, and `portfolio_state.json`.
 - The dashboard is local-only by default (`127.0.0.1`) and is not intended for public exposure.
 - For live trading: Binance API keys should be IP-whitelisted and spot-only.
-- Current gap: env-variable contract and documentation are not fully aligned yet.
+- Env-variable contract aligned with runtime `EXCHANGE__` naming in all docs (TASK-010).
 
 Reliability:
 - OHLCV fetches use retry logic with exponential backoff (3 attempts, 2s base).
+- Order placement uses the same retry pattern (3 attempts, 2s base) since TASK-009.
 - `TradingEngine` handles SIGTERM for graceful shutdown.
 - `aiosqlite` operations are async-safe.
-- Current gap: order placement retry/backoff is not yet implemented.
 
 Performance / readiness:
 - Live trading readiness is defined by D011's five gates.
 - Minimum annualized Sharpe target: >= 1.0, net of fees and costs, from the strategy equity curve.
 - Maximum drawdown target: <= 20%.
 - At least 30 consecutive days of paper trading are required before live trading.
-- Current gap: these gates are documented policy, not fully enforced by code yet.
-- Current gap: research backtesting does not yet expose the net Sharpe metric required by Gate 1.
+- D011 startup guard added (TASK-007): logs WARNING per unmet gate; strict mode raises RuntimeError.
+- Live-readiness evidence capture added (TASK-013): `scripts/record_readiness.py` writes `live_readiness.json`.
+- `net_annualized_sharpe_ratio` exposed by `ResearchBacktester` and used as CLI default (TASK-008, TASK-014).
+- Remaining gap: 30 days of paper trading evidence must be accumulated before Gate 3 is satisfied.
 
 Maintainability:
 - `ruff` enforces style.
 - `mypy` type checking is enabled.
-- Current validation baseline: 94 passing tests across 18 test files.
+- Current validation baseline: 171 passing tests.
 - `python scripts/validate.py` is the local quality gate command.
 
 ## CONSTRAINTS
@@ -347,26 +347,24 @@ Maintainability:
 | T004 - Type-narrow pandas-stubs surfaced sites | done | Temporary mypy suppressions removed |
 | T005 - Local operator dashboard | done | Local dashboard implemented |
 | T006 - Human-friendly README | done | `README.md` added |
+| T007 - Enforce risk parity in paper mode | done | `RiskManager` wired into paper mode (TASK-006) |
+| T008 - Enforce live-readiness gates in runtime | done | D011 startup guard and live-readiness evidence capture added (TASK-007, TASK-013) |
+| T009 - Add net Sharpe to research path | done | `net_annualized_sharpe_ratio` added to `ResearchBacktester` (TASK-008) |
+| T010 - Harden live order execution retries | done | Order placement retry/backoff added to `BinanceExchange` (TASK-009) |
+| T011 - Normalize config / env variable contract | done | Env var docs aligned with `EXCHANGE__` runtime names (TASK-010) |
+| T012 - Add dashboard tests | done | 10 HTTP-level tests added for dashboard endpoints (TASK-011) |
+| T013 - Reconcile documentation and memory drift | done | `docs/setup.md` and `docs/architecture.md` corrected (TASK-012) |
+| T014 - Add live-readiness evidence capture | done | `scripts/record_readiness.py` and `live_readiness.json` schema added (TASK-013) |
+| T015 - Cable ResearchBacktester into CLI | done | `--engine` flag added to all CLI scripts; research mode is default (TASK-014) |
+| T016 - Add walk-forward optimization | done | `bot/core/walk_forward.py` and `scripts/walk_forward.py` added (TASK-015) |
+| T017 - Add multi-timeframe trend filter wrapper | done | `TrendFilterStrategy` HTF-EMA decorator added (TASK-016) |
+| T019 - Add ADX-based regime router strategy | done | `RegimeRouterStrategy` with Wilder-smoothed ADX routing added (TASK-018) |
 
 ### Missing / recommended next tasks
 
-| Task                                                                    | Priority | Why it exists                                                                                                                                                                                                                                                                                                                                               |
-| ----------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| T007 - Enforce risk parity in paper mode                                | high     | Paper mode currently bypasses `RiskManager`, contradicting intended parity with live mode                                                                                                                                                                                                                                                                   |
-| T008 - Enforce live-readiness gates in runtime                          | high     | D011 exists as policy, but startup does not block unsafe live execution                                                                                                                                                                                                                                                                                     |
-| T009 - Add net Sharpe to research path and readiness reporting          | high     | Gate 1 requires a metric that the canonical research backtester does not yet emit                                                                                                                                                                                                                                                                           |
-| T010 - Harden live order execution retries                              | high     | Retry logic currently covers OHLCV fetches, not order placement                                                                                                                                                                                                                                                                                             |
-| T011 - Normalize config / env variable contract                         | high     | Runtime expects nested env names while older docs describe different names                                                                                                                                                                                                                                                                                  |
-| T012 - Add dashboard tests and deployment packaging                     | medium   | Dashboard works locally but lacks automated coverage and current Docker inclusion                                                                                                                                                                                                                                                                           |
-| T013 - Reconcile documentation and memory drift                         | medium   | `README.md` is current, but older setup / memory files still describe stale behavior                                                                                                                                                                                                                                                                        |
-| T014 - Add live-readiness evidence capture                              | medium   | Paper-trading duration and operator approval are required by policy but not represented as enforceable runtime evidence                                                                                                                                                                                                                                     |
-| T015 - Cable ResearchBacktester into CLI as the canonical backtest tool | high     | Current CLI scripts (`scripts/backtest.py`, `scripts/optimize_ma.py`) use the naive `Backtester` (no fee, no slippage), so every parameter choice and Sharpe estimate is blind to costs. `ResearchBacktester` exists with `net_annualized_sharpe_ratio` but is not reachable from the command line, preventing realistic baselining required by D011 Gate 1 |
-| T016 - Add walk-forward optimization                                    | high     | Static grid search produced top combinations with Sharpe 5.36 on 30 days that collapsed to -0.43 over 6 months out-of-sample, confirming severe overfitting. Rolling in-sample/out-of-sample optimization is required before any parameter can be trusted as robust                                                                                         |
-| T017 - Add multi-timeframe trend filter wrapper                         | high     | Naive single-timeframe signals on BTC 1h suffer whipsaw in chop and fade against strong trends. A higher-timeframe trend confirmation wrapper (decorator pattern over existing strategies) should gate signals to reduce noise without altering the underlying strategy logic                                                                               |
-| T018 - Add volatility-targeted position sizing                          | medium   | Engine currently uses a fixed `order_fraction` (10% default), making risk exposure regime-dependent. Vol-target sizing (`vol_target / realized_vol`) was already anticipated in `RiskParams.volatility_target` but is not consumed by the engine                                                                                                            |
-| T019 - Add ADX-based regime router strategy                             | high     | No mechanism exists today to disable strategies incompatible with the current market regime. ADX-based routing (trend strategy when ADX > 25, range strategy when ADX < 20, HOLD in transition) is a low-cost way to combine the strengths of momentum and mean-reversion approaches                                                                        |
-
-Implementation roadmap for T015..T019 is captured in `.claude/plans/l-inserimento-di-un-signal-witty-deer.md`.
+| Task | Priority | Why it exists |
+|---|---|---|
+| T018 - Add volatility-targeted position sizing | medium | Engine currently uses a fixed `order_fraction` (10% default), making risk exposure regime-dependent. Vol-target sizing (`vol_target / realized_vol`) was already anticipated in `RiskParams.volatility_target` but is not consumed by the engine |
 
 ## OPEN_QUESTIONS
 
@@ -417,8 +415,10 @@ debt and operational hardening, tracked in the task list above.
 - TASK-ID: TASK-007
   Source Feature: T008 -- feature.md F002, NON_FUNCTIONAL_REQUIREMENTS
   Source Seed: legacy-import
-  Pending Task State: PENDING
-  Last Sync: 2026-05-16
+  Pending Task State: COMPLETED
+  Completed At: 2026-05-16
+  Review: PASSED
+  Last Sync: 2026-05-17
 - TASK-ID: TASK-008
   Source Feature: T009 -- feature.md F004, NON_FUNCTIONAL_REQUIREMENTS
   Source Seed: legacy-import
@@ -469,7 +469,9 @@ debt and operational hardening, tracked in the task list above.
 - TASK-ID: TASK-017
   Source Feature: T018 -- feature.md F009, NON_FUNCTIONAL_REQUIREMENTS
   Source Seed: feature.md TASKS Missing/recommended next tasks
-  Pending Task State: PENDING
+  Pending Task State: COMPLETED
+  Completed At: 2026-05-17
+  Review: PASSED (9/9)
   Last Sync: 2026-05-17
 - TASK-ID: TASK-018
   Source Feature: T019 -- feature.md F005, F006, F008

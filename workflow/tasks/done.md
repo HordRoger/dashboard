@@ -1,5 +1,33 @@
 ﻿# Done Tasks
 
+## TASK-017 — REVIEW_PASSED — 2026-05-17
+
+State: COMPLETED
+Source Feature: T018 -- feature.md F009, NON_FUNCTIONAL_REQUIREMENTS
+
+### Review Result: PASSED (9/9 checklist items)
+
+| # | Criterion | Result |
+|---|---|---|
+| 1 | validate.py exits 0 | PASS |
+| 2 | pytest 176/176 (no regressions) | PASS |
+| 3a | Realized vol = annualized std dev log returns, lookback=20 | PASS |
+| 3b | Fraction = volatility_target / realized_vol | PASS |
+| 3c | Clamped to [0.01, 0.50] | PASS |
+| 3d | Replaces order_fraction in buy branch (sell branch unchanged) | PASS |
+| 4 | vol_target=0/None -> fallback to order_fraction | PASS |
+| 5 | RiskManager enforced AFTER vol-target sizing | PASS |
+| 6 | Test high-vol/low-vol regimes, clamp bounds | PASS |
+| 7 | Test vol_target=0 -> returns None | PASS |
+| 8 | ruff 0 errors | PASS |
+| 9 | mypy 0 errors | PASS |
+
+Files: bot/core/engine.py (modified), tests/test_vol_sizing.py (NEW, 5 tests).
+Implementation: clean _compute_vol_aware_fraction() method with None-return fallback semantics.
+RiskManager interface and RiskParams.volatility_target field unchanged.
+
+---
+
 ## TASK-018 — REVIEW_PASSED — 2026-05-17
 
 State: COMPLETED
@@ -374,6 +402,19 @@ Checklist:
 Advisory (non-blocking): Sharpe formula uses total_return/std_r rather than mean_return/std_r*sqrt(periods); results will differ from standard Backtester. Follow-up review recommended if strict Sharpe convention required for D010/D011 Gate 1.
 Constraint compliance: Only bot/dashboard/service.py modified by this task; no forbidden files touched.
 Commit decision: DEFERRED -- awaiting operator commit command.
+
+## TASK-007 — REVIEW_PASSED — 2026-05-16
+
+State: COMPLETED
+Source Feature: T008 -- feature.md F002, NON_FUNCTIONAL_REQUIREMENTS
+Files Changed: bot/config/settings.py (modified), bot/core/engine.py (modified), config.yaml (modified), tests/test_live_readiness_guard.py (created)
+Test Results: 99 passed (96 baseline + 3 new)
+Decision: PASS
+Checklist: All acceptance criteria satisfied
+D011 startup guard working: live mode with no readiness file logs 5 separate WARNING lines (Gates 1-5 unmet); paper mode emits no warnings; strict mode raises RuntimeError.
+Test coverage: test_live_mode_no_readiness_file_emits_warnings, test_paper_mode_no_warnings, test_live_mode_strict_raises.
+
+---
 
 ## TASK-007 — CODEX_DONE — 2026-05-16
 

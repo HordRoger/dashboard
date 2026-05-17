@@ -4,8 +4,12 @@ import asyncio
 import datetime
 import json
 import logging
+import math
 from pathlib import Path
 from typing import Any
+
+import numpy as np
+import pandas as pd
 
 from bot.core.data_feed import candles_to_dataframe
 from bot.core.portfolio import Portfolio
@@ -15,6 +19,7 @@ from bot.notifications.telegram_notifier import TelegramNotifier
 from bot.persistence.trade_logger import TradeLogger
 from bot.risk.risk_manager import RiskManager
 from bot.strategies.base import SignalType, Strategy
+from bot.strategies.domain import RiskParams
 
 _log = logging.getLogger(__name__)
 
@@ -31,6 +36,7 @@ class TradingEngine:
         risk_manager: RiskManager | None = None,
         notifier: TelegramNotifier | None = None,
         portfolio_state_path: str | None = None,
+        risk_params: RiskParams | None = None,
     ) -> None:
         self.exchange = exchange
         self.strategy = strategy
@@ -41,6 +47,7 @@ class TradingEngine:
         self.risk_manager = risk_manager
         self.notifier = notifier
         self.portfolio_state_path = portfolio_state_path
+        self.risk_params = risk_params or RiskParams()
         self.initial_value = portfolio.balance_usdt
         self._stop_event: asyncio.Event = asyncio.Event()
         self._session_start: str = datetime.datetime.now().isoformat(timespec="seconds")
@@ -96,6 +103,51 @@ class TradingEngine:
                 "Set live_readiness_strict: false to warn-only."
             )
 
+    def _compute_vol_aware_fraction(self, candle_frame: pd.DataFrame) -> float | None:
+        """
+        Compute a volatility-aware sizing fraction.
+
+        When volatility_target > 0:
+            1. Compute realized volatility as annualized std dev of log returns
+            2. Sizing fraction = volatility_target / realized_volatility
+            3. Clamp to [0.01, 0.50]
+        When volatility_target is 0 or unset:
+            Return None to signal fallback to order_fraction
+
+        Default lookback: 20 candles (document assumption: assumes 1h timeframe)
+        Annualization factor for 1h: sqrt(365 * 24) = sqrt(8760) ≈ 93.54
+
+        Args:
+            candle_frame: DataFrame with OHLCV data, must have 'close' column
+
+        Returns:
+            float: volatility-aware fraction clamped to [0.01, 0.50]
+            None: if volatility_target is unset/zero (fallback to order_fraction)
+        """
+        if not self.risk_params or self.risk_params.volatility_target <= 0:
+            return None
+
+        lookback = 20  # default lookback window in candles
+        if len(candle_frame) < lookback:
+            # Not enough data; fallback to order_fraction
+            return None
+
+        closes = candle_frame["close"].values[-lookback:]
+        log_returns = np.diff(np.log(closes))
+
+        realized_vol = np.std(log_returns) * math.sqrt(365 * 24)
+
+        if realized_vol <= 0:
+            # Avoid division by zero; fallback to order_fraction
+            return None
+
+        fraction = self.risk_params.volatility_target / realized_vol
+
+        # Clamp to [0.01, 0.50]
+        fraction = max(0.01, min(0.50, fraction))
+
+        return fraction
+
     async def run_once(self, symbol: str, timeframe: str) -> dict[str, Any]:
         candles = await self.exchange.fetch_ohlcv(symbol, timeframe, limit=100)
         candle_frame = candles_to_dataframe(candles)
@@ -110,8 +162,13 @@ class TradingEngine:
         timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
         position = self.portfolio.get_position(symbol)
+        # Compute effective fraction: vol-aware if volatility_target > 0, fallback to order_fraction
+        effective_fraction = self._compute_vol_aware_fraction(candle_frame)
+        if effective_fraction is None:
+            effective_fraction = self.order_fraction
+
         if signal.action == SignalType.BUY and position <= 0:
-            budget = self.portfolio.balance_usdt * self.order_fraction
+            budget = self.portfolio.balance_usdt * effective_fraction
             if budget > 0:
                 amount = budget / price
                 if self._order_allowed("buy", amount, price, total_value):
