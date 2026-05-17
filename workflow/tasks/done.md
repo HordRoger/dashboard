@@ -1,5 +1,44 @@
 ﻿# Done Tasks
 
+## TASK-016 — REVIEW_PASSED — 2026-05-17
+
+State: COMPLETED
+Source Feature: T017 -- feature.md F005, F006, F007, F008, NON_FUNCTIONAL_REQUIREMENTS
+
+### Review Result: PASSED (16/16 checklist items)
+
+| # | Criterion | Result |
+|---|-----------|--------|
+| 1 | validate.py exits 0 | PASS |
+| 2 | pytest 158/158 no regressions | PASS |
+| 3a | wraps any Strategy (constructor arg + isinstance check) | PASS |
+| 3b | htf_timeframe="4h" / htf_ema_period=50 defaults correct | PASS |
+| 3c | resample aggregation rules correct | PASS |
+| 3d | signal pass-through on trend agreement | PASS |
+| 3e | HOLD confidence=0.0 on disagreement/insufficient data | PASS |
+| 4 | Strategy ABC and Signal dataclass unchanged | PASS |
+| 5 | TrendFilterStrategy exported in __init__.py | PASS |
+| 6a | test: BUY pass-through trend up | PASS |
+| 6b | test: BUY->HOLD trend down | PASS |
+| 6c | test: SELL pass-through trend down | PASS |
+| 6d | test: SELL->HOLD trend up | PASS |
+| 6e | test: HOLD pass-through all conditions | PASS |
+| 7 | ruff 0 errors | PASS |
+| 8 | mypy 0 errors (38 source files) | PASS |
+
+Soft notes (non-blocking): bare `except Exception` at trend_filter.py:93 acceptable as defensive fallback; htf_timeframe malformed values degrade gracefully to HOLD; equality boundary (close==ema) correctly does not pass-through (conservative choice).
+
+---
+
+## TASK-016 — CODEX_DONE — 2026-05-17
+
+State: CODEX_DONE
+Source Feature: T017 -- feature.md F005, F006, F007, F008, NON_FUNCTIONAL_REQUIREMENTS
+
+Codex Runner completed at 2026-05-17. 3 files created/modified (bot/strategies/trend_filter.py NEW, bot/strategies/__init__.py MODIFIED, tests/test_trend_filter.py NEW). Sanity checks: pytest 158/158, ruff 0, mypy 0, validate.py exit 0. Transitioned to CODEX_DONE. Gate set to LOCKED_BY_REVIEW.
+
+---
+
 ## TASK-015 — REVIEW_PASSED — 2026-05-17
 
 State: COMPLETED

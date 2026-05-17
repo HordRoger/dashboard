@@ -986,13 +986,14 @@ out-of-sample window, advances, and reports out-of-sample-only aggregated metric
 
 ## TASK-ID: TASK-016
 
-State: PENDING
+State: COMPLETED
 Priority: HIGH
 Type: FEATURE
-Owner: UNASSIGNED
+Owner: codex
 Source Feature: T017 -- feature.md F005, F006, F007, F008, NON_FUNCTIONAL_REQUIREMENTS
 Source File: feature.md
 Created At: 2026-05-17
+Claimed At: 2026-05-17
 
 ### Objective
 

@@ -1,103 +1,100 @@
-# Codex Prompt — TASK-015
-
-## Task
-
-TASK-015: Add walk-forward optimization
+# Codex Prompt — TASK-016
 
 ## Context
 
-Project root: C:\Users\paolo\WORKSPACCIO\PROJECTS\trading-bot
+Project root: `C:\Users\paolo\WORKSPACCIO\PROJECTS\trading-bot`
+Task ID: TASK-016
+Type: FEATURE
+Priority: HIGH
 
-You are implementing TASK-015 for the trading-bot project. The goal is to add a walk-forward
-optimization workflow on top of the cost-aware `ResearchBacktester` to detect and mitigate
-overfitting. Static grid search produced top MA combinations with Sharpe 5.36 on 30 days
-that collapsed to -0.43 over 6 months out-of-sample. Rolling in-sample/out-of-sample
-optimization is required before any parameter set can be trusted.
+## Objective
 
-Current state (after TASK-014):
-- `bot/core/research_backtester.py` fully implemented with `net_annualized_sharpe_ratio`.
-- `scripts/backtest.py`, `scripts/backtest_run.py`, `scripts/optimize_ma.py` wired to use
-  ResearchBacktester with `--engine research` (default).
-- pytest baseline: 138 tests passing (was 99, added 6 CLI engine tests in TASK-014).
-- ruff: 0 errors. mypy: 0 errors.
+Add a multi-timeframe trend-filter wrapper (`TrendFilterStrategy`) that decorates any
+existing `Strategy` to gate its signals against a higher-timeframe trend confirmation.
 
-## Implementation Instructions
+Naive single-timeframe signals on BTC 1h suffer whipsaw in chop and fade against strong
+trends. Gating with a slower EMA on a higher timeframe reduces noise without altering the
+underlying strategy logic. The wrapper follows the decorator pattern over
+`bot/strategies/base.py:Strategy`, preserving the wrapped strategy's signal type and
+confidence semantics.
 
-### Step 1 -- Understand the codebase
+## Acceptance Criteria
 
-Read:
-1. `bot/core/research_backtester.py` -- understand the `run()` output dict and metrics.
-2. `scripts/optimize_ma.py` -- understand the grid search loop structure.
-3. Any existing OHLCV data loading in `bot/data/` or similar.
+1. `python scripts/validate.py` exits 0 (pytest + ruff + mypy all green).
+2. pytest passes with no regressions (current baseline: see test count from validate.py).
+3. New module `bot/strategies/trend_filter.py` defines `TrendFilterStrategy` that:
+   - Wraps any `Strategy` instance as a constructor argument.
+   - Accepts `htf_timeframe: str` (default `"4h"`) and `htf_ema_period: int` (default `50`).
+   - Computes the higher-timeframe EMA by resampling the input OHLCV DataFrame to the
+     `htf_timeframe` frequency (using pandas resample with OHLCV aggregation rules:
+     open=first, high=max, low=min, close=last, volume=sum), then computes EMA on the
+     resampled close using the existing EMA helper from `bot/indicators/technical.py`.
+   - Compares the last available HTF close price against the last available HTF EMA value.
+   - Returns the wrapped strategy's `Signal` unchanged when trend agrees:
+     - BUY signal allowed only if HTF close > HTF EMA.
+     - SELL signal allowed only if HTF close < HTF EMA.
+   - Returns a HOLD `Signal` (with confidence 0.0) when trend disagrees or when the
+     wrapped strategy already returns HOLD.
+   - Documents the resampling contract in a module-level docstring (one sentence).
+4. The `Strategy` ABC contract and `Signal` dataclass are unchanged.
+5. `bot/strategies/__init__.py` exports `TrendFilterStrategy` following the existing
+   export style.
+6. New test file `tests/test_trend_filter.py` covers exactly these five cases:
+   a. BUY pass-through when HTF close > HTF EMA (trend up).
+   b. BUY downgraded to HOLD when HTF close < HTF EMA (trend down).
+   c. SELL pass-through when HTF close < HTF EMA (trend down).
+   d. SELL downgraded to HOLD when HTF close > HTF EMA (trend up).
+   e. HOLD pass-through in all trend conditions (no downgrade, confidence preserved or 0).
+7. `ruff check .` reports 0 errors.
+8. `mypy bot/` reports 0 errors.
 
-### Step 2 -- Create bot/core/walk_forward.py
+## Implementation Notes
 
-Implement a walk-forward orchestrator module with:
-- `WalkForwardSplitter` class or function that splits an OHLCV series into successive
-  (in-sample, out-of-sample) window pairs given:
-  - in_sample_length (e.g., 30 days in candles)
-  - out_of_sample_length (e.g., 10 days in candles)
-  - step (e.g., 5 days, advance by this amount each iteration)
-- `WalkForwardOptimizer` class or function that:
-  - For each window pair:
-    - Runs a parameter grid search on the in-sample slice via ResearchBacktester
-    - Picks the best parameter set by `net_annualized_sharpe_ratio`
-    - Scores that parameter set on the out-of-sample slice via ResearchBacktester
-    - Records in-sample-best and out-of-sample result
-  - Aggregates out-of-sample metrics:
-    - Mean / median net Sharpe across windows
-    - Mean / max drawdown across windows
-    - Fraction of windows with positive net return
-  - Returns a dict with aggregated metrics and per-window history
+- Read `bot/strategies/base.py` to understand the `Strategy` ABC and `Signal` dataclass
+  before writing any code.
+- Read `bot/indicators/technical.py` to find the existing EMA helper signature.
+- Read `bot/strategies/__init__.py` to match the existing export style.
+- Read one existing strategy (e.g., `bot/strategies/ma_crossover.py`) for style reference.
+- The `generate_signal` method of `TrendFilterStrategy` must match the ABC signature
+  exactly (same parameters, same return type).
+- For the resampled EMA: use the pandas resample offset alias corresponding to
+  `htf_timeframe` (e.g., `"4h"` in pandas >=2.2; `"4H"` alias is deprecated).
+- If fewer than `htf_ema_period` resampled candles are available, return HOLD with
+  confidence 0.0 (insufficient data guard).
+- Use `@pytest.mark.asyncio` on async tests; use sync tests where the strategy under test
+  is synchronous.
+- Construct minimal synthetic OHLCV DataFrames in tests; do not load real market data.
 
-### Step 3 -- Create scripts/walk_forward.py
-
-A new CLI script that:
-- Accepts arguments: symbol, timeframe, in-sample-length, out-of-sample-length, step,
-  parameter-grid config (or strategy name to use default grid from optimize_ma.py)
-- Calls `WalkForwardOptimizer` to run the optimization
-- Prints a report with:
-  - Per-window summary: in-sample-best parameters, in-sample Sharpe, out-of-sample Sharpe
-  - Aggregated out-of-sample stats
-  - Warnings if overfitting is detected (e.g., in-sample Sharpe >> out-of-sample Sharpe)
-- Returns structured result dict
-
-### Step 4 -- Add tests
-
-Create `tests/test_walk_forward.py` with:
-- A test for `WalkForwardSplitter` that exercises window boundaries and step behavior
-  against a known fixture of OHLCV data.
-- A test for the full walk-forward end-to-end using a small synthetic OHLCV series
-  (e.g., 100 candles) and a minimal parameter grid (2-3 fast/slow MA pairs).
-  Verify:
-  - Correct number of windows
-  - Result dict contains expected aggregated fields
-  - Out-of-sample aggregates are computed correctly
-
-### Step 5 -- Quality gates
-
-After all changes, run in this exact order:
-1. `python scripts/validate.py` -- must exit 0.
-2. `pytest` -- must pass all tests (baseline was 138, expect ~142-145 with new walk-forward tests).
-3. `ruff check .` -- must report 0 errors.
-4. `mypy bot/` -- must report 0 errors.
-
-## Hard constraints
+## Constraints
 
 - Do NOT modify: `feature.md`, `CLAUDE.md`, `docs/`, `workflow/`, `.github/`,
   `Dockerfile`, `.dockerignore`, `requirements.txt`, `requirements-dev.txt`,
-  `config.yaml`, `.env`, `.env.example`, `.gitignore`, `mypy.ini`, `pytest.ini`, `ruff.toml`.
-- Walk-forward must use `ResearchBacktester` (cost-aware) for BOTH in-sample and out-of-sample;
-  do NOT use the naive `Backtester`.
-- Do NOT modify `ResearchBacktester`'s public interface or output keys.
-- Do NOT change default risk parameters or strategy defaults.
+  `config.yaml`, `.env`, `.env.example`, `.gitignore`, `mypy.ini`, `pytest.ini`,
+  `ruff.toml`.
+- Do NOT alter the `Strategy` ABC contract or the `Signal` dataclass fields.
+- Do NOT modify existing strategies' internal logic.
+- Do NOT change default config values for existing strategies.
 - Do NOT commit. Do NOT push.
 
-## Required output
+## Files to Create or Modify
 
-Report:
-- Every file changed or created (with a one-line description).
-- Every command executed and its result.
-- Before/after error counts for ruff and mypy.
-- Final pytest count (e.g., "142/142 PASSED").
-- Summary of walk-forward design decisions (window selection, aggregation method, etc.).
+- `bot/strategies/trend_filter.py` -- NEW
+- `bot/strategies/__init__.py` -- MODIFY (add export)
+- `tests/test_trend_filter.py` -- NEW
+
+## Verification Commands (run in order)
+
+```bash
+cd C:/Users/paolo/WORKSPACCIO/PROJECTS/trading-bot
+python scripts/validate.py
+```
+
+Expected: all three gates (pytest, ruff, mypy) print PASS and exit code is 0.
+
+## Report Format
+
+After completing implementation, report:
+1. Every file created or modified (path + brief description of change).
+2. Every command executed and its output summary.
+3. Final validate.py output (pass/fail per gate and exit code).
+4. Any deviation from the acceptance criteria and the reason.

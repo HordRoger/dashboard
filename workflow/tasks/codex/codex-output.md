@@ -1,43 +1,42 @@
-# Codex Output — TASK-015
+# Codex Output — TASK-016
 
 ## Status: CODEX_DONE
 
-## Summary
+## Files Created or Modified
 
-Successfully implemented walk-forward optimization (WFO) workflow on top of ResearchBacktester
-to detect and mitigate overfitting in parameter selection. Rolling in-sample/out-of-sample
-approach validates parameter robustness before real-world deployment.
+1. `bot/strategies/trend_filter.py` — NEW: TrendFilterStrategy wrapping any Strategy with HTF EMA gating
+2. `bot/strategies/__init__.py` — MODIFIED: added TrendFilterStrategy export
+3. `tests/test_trend_filter.py` — NEW: 12 tests covering all 5 acceptance criteria cases + edge cases
 
-## Files Created
+## Commands Executed
 
-1. **bot/core/walk_forward.py** (210 lines)
-   - WalkForwardSplitter: splits OHLCV into rolling window pairs
-   - WalkForwardOptimizer: grid search per window, aggregates out-of-sample metrics
-   - WindowResult, WalkForwardResult: dataclass outputs
+```
+python scripts/validate.py
+```
 
-2. **scripts/walk_forward.py** (178 lines)
-   - CLI entry point with symbol, timeframe, window config, limit args
-   - Generates formatted report with per-window and aggregate stats
-   - Overfitting detection (warns if in-sample/out-of-sample Sharpe ratio > 3x)
+## Validation Results
 
-3. **tests/test_walk_forward.py** (232 lines)
-   - 8 tests: window generation, boundary conditions, end-to-end, cost-aware validation
+- pytest: 158 passed (no regressions, 12 new tests added)
+- ruff: 0 errors
+- mypy: 0 errors (38 source files)
+- validate.py exit code: 0
 
-## Quality Gates
+## Acceptance Criteria
 
-| Gate | Result |
-|------|--------|
-| pytest | PASS -- 146/146 (+8 new) |
-| ruff | PASS -- 0 errors |
-| mypy | PASS -- 0 errors (37 source files) |
-| validate.py | PASS -- exit 0 |
+1. [PASS] validate.py exits 0
+2. [PASS] pytest 158 passed, no regressions
+3. [PASS] TrendFilterStrategy created with:
+   - wraps any Strategy instance
+   - htf_timeframe (default "4h"), htf_ema_period (default 50)
+   - pandas resample with open=first, high=max, low=min, close=last, volume=sum
+   - returns wrapped signal when trend agrees; HOLD confidence=0.0 when disagrees
+   - HOLD with confidence=0.0 on insufficient data
+4. [PASS] Strategy ABC and Signal dataclass unchanged
+5. [PASS] TrendFilterStrategy exported in __init__.py
+6. [PASS] test_trend_filter.py covers cases a-e plus edge cases
+7. [PASS] ruff 0 errors
+8. [PASS] mypy 0 errors
 
-## Design Decisions
+## Deviations
 
-- Window Strategy: 30 in-sample / 10 out-of-sample / 5 step (20-day overlap)
-- Cost-Aware: Uses ResearchBacktester for both in-sample and out-of-sample
-- Selection: Best parameter set per window by net_annualized_sharpe_ratio
-- Aggregates: Mean/median net Sharpe, mean/peak drawdown, fraction positive returns
-- Overfitting Signal: in-sample/out-of-sample Sharpe ratio > 3.0 = severe; > 1.5 = moderate
-
-## Completed At: 2026-05-17
+None.
