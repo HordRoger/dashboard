@@ -1,0 +1,129 @@
+{
+  "generated_at": "2026-05-18T20:55:32Z",
+  "workflow_phase": "IDLE",
+  "gate": {
+    "active": "EMPTY",
+    "review": "OPEN"
+  },
+  "active_task": null,
+  "stats": {
+    "total_completed": 18,
+    "total_pending": 0,
+    "pass_rate_pct": 94.1
+  },
+  "pending_tasks": [],
+  "completed_tasks": [
+    {
+      "id": "TASK-017",
+      "review_result": "REVIEW_PASSED",
+      "completed_at": "2026-05-17",
+      "source_feature": "T018 -- feature.md F009, NON_FUNCTIONAL_REQUIREMENTS",
+      "checklist_passed": 9,
+      "checklist_total": 9
+    },
+    {
+      "id": "TASK-018",
+      "review_result": "REVIEW_PASSED",
+      "completed_at": "2026-05-17",
+      "source_feature": "T019 -- feature.md F005, F006, F008",
+      "checklist_passed": 18,
+      "checklist_total": 18
+    },
+    {
+      "id": "TASK-016",
+      "review_result": "REVIEW_PASSED",
+      "completed_at": "2026-05-17",
+      "source_feature": "T017 -- feature.md F005, F006, F007, F008, NON_FUNCTIONAL_REQUIREMENTS",
+      "checklist_passed": 16,
+      "checklist_total": 16
+    },
+    {
+      "id": "TASK-015",
+      "review_result": "REVIEW_PASSED",
+      "completed_at": "2026-05-17",
+      "source_feature": "T016 -- feature.md F003, F004, F012, NON_FUNCTIONAL_REQUIREMENTS"
+    },
+    {
+      "id": "TASK-014",
+      "review_result": "REVIEW_PASSED",
+      "completed_at": "2026-05-17",
+      "source_feature": "T015 -- feature.md F003, F004, NON_FUNCTIONAL_REQUIREMENTS (D011 Gate 1)",
+      "checklist_passed": 10,
+      "checklist_total": 10
+    },
+    {
+      "id": "TASK-013",
+      "review_result": "REVIEW_FAILED",
+      "completed_at": "2026-05-17",
+      "source_feature": "T014 -- feature.md F002, NON_FUNCTIONAL_REQUIREMENTS",
+      "checklist_passed": 18,
+      "checklist_total": 18
+    },
+    {
+      "id": "TASK-011",
+      "review_result": "REVIEW_PASSED",
+      "completed_at": "2026-05-16",
+      "source_feature": "T012 -- feature.md F013"
+    },
+    {
+      "id": "TASK-010",
+      "review_result": "REVIEW_PASSED",
+      "completed_at": "2026-05-16",
+      "source_feature": "T011 -- feature.md F002, NON_FUNCTIONAL_REQUIREMENTS"
+    },
+    {
+      "id": "TASK-009",
+      "review_result": "REVIEW_PASSED",
+      "completed_at": "2026-05-16",
+      "source_feature": "T010 -- feature.md F002, NON_FUNCTIONAL_REQUIREMENTS"
+    },
+    {
+      "id": "TASK-008",
+      "review_result": "REVIEW_PASSED",
+      "completed_at": "2026-05-16",
+      "source_feature": "T009 -- feature.md F004, NON_FUNCTIONAL_REQUIREMENTS"
+    },
+    {
+      "id": "TASK-007",
+      "review_result": "REVIEW_PASSED",
+      "completed_at": "2026-05-16",
+      "source_feature": "T008 -- feature.md F002, NON_FUNCTIONAL_REQUIREMENTS"
+    },
+    {
+      "id": "TASK-006",
+      "review_result": "REVIEW_PASSED",
+      "completed_at": "2026-05-16",
+      "source_feature": "T007 -- feature.md F001, F009"
+    },
+    {
+      "id": "TASK-001",
+      "review_result": "REVIEW_PASSED",
+      "completed_at": "2026-05-11",
+      "source_feature": "T001 (ACTIVE-TASKS.md) \u2014 Define CI/CD pipeline"
+    },
+    {
+      "id": "TASK-002",
+      "review_result": "REVIEW_PASSED",
+      "completed_at": "2026-05-12",
+      "source_feature": "NON_FUNCTIONAL_REQUIREMENTS (Maintainability) \u2014 TASK-002 REVIEW_PASSED follow-up"
+    },
+    {
+      "id": "TASK-003",
+      "review_result": "REVIEW_PASSED",
+      "completed_at": "2026-05-12",
+      "source_feature": "T004 (ACTIVE-TASKS.md) \u2014 Type-narrow pandas-stubs surfaced sites (TASK-003 follow-up)"
+    },
+    {
+      "id": "TASK-004",
+      "review_result": "REVIEW_PASSED",
+      "completed_at": "2026-05-13",
+      "source_feature": "T002 (ACTIVE-TASKS.md NEXT) -- D009, D011 Gate 4"
+    },
+    {
+      "id": "TASK-012",
+      "review_result": "REVIEW_PASSED",
+      "completed_at": "2026-05-17",
+      "source_feature": "T013 -- feature.md IMPLEMENTATION_AUDIT, Documentation"
+    }
+  ]
+}

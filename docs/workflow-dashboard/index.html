@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Workflow State — trading-bot</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Syne:wght@600;700&display=swap');
+
+  :root {
+    --bg0: #0a0b0e;
+    --bg1: #111318;
+    --bg2: #181b22;
+    --bg3: #1f2330;
+    --border: rgba(255,255,255,0.07);
+    --border-active: rgba(255,255,255,0.15);
+    --accent: #00e5a0;
+    --accent2: #0090ff;
+    --danger: #ff4f4f;
+    --warn: #f5a623;
+    --text1: #f0f2f8;
+    --text2: #8892a4;
+    --text3: #4a5568;
+    --mono: 'JetBrains Mono', monospace;
+    --display: 'Syne', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg0);
+    color: var(--text1);
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── Topbar ── */
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 24px;
+    background: var(--bg1);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .topbar-title {
+    font-family: var(--display);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--text1);
+    flex: 1;
+  }
+
+  .topbar-title span {
+    color: var(--text2);
+    font-weight: 600;
+  }
+
+  .phase-badge {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    padding: 3px 10px;
+    border-radius: 20px;
+    border: 1px solid currentColor;
+    text-transform: uppercase;
+  }
+
+  .phase-IDLE        { color: var(--text2); border-color: var(--text3); }
+  .phase-PREFLIGHT   { color: var(--warn); border-color: var(--warn); }
+  .phase-CODEX_RUNNING { color: var(--warn); border-color: var(--warn); }
+  .phase-REVIEW      { color: var(--warn); border-color: var(--warn); }
+  .phase-COMMIT_GATE { color: var(--accent); border-color: var(--accent); }
+  .phase-CORRECTION  { color: var(--danger); border-color: var(--danger); }
+  .phase-FAILED      { color: var(--danger); border-color: var(--danger); }
+  .phase-UNKNOWN     { color: var(--text3); border-color: var(--text3); }
+
+  .ts {
+    color: var(--text3);
+    font-size: 11px;
+  }
+
+  .refresh-btn {
+    background: transparent;
+    border: 1px solid var(--border-active);
+    color: var(--text2);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .refresh-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── Main grid ── */
+  .main {
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  /* ── Top row: gates | active task | stats ── */
+  .top-row {
+    display: grid;
+    grid-template-columns: 200px 1fr 220px;
+    gap: 14px;
+  }
+
+  .card {
+    background: var(--bg1);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+  }
+
+  .card-label {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 12px;
+  }
+
+  /* gate pills */
+  .gate-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .gate-pill {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .gate-pill-name { font-size: 10px; color: var(--text3); letter-spacing: 0.06em; text-transform: uppercase; }
+
+  .gate-pill-val {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 4px;
+    display: inline-block;
+    width: fit-content;
+  }
+
+  .gate-EMPTY, .gate-OPEN { background: rgba(0,229,160,0.1); color: var(--accent); }
+  .gate-LOCKED_BY_CODEX, .gate-LOCKED_BY_REVIEW, .gate-CLAIMED, .gate-CODEX_DONE { background: rgba(245,166,35,0.1); color: var(--warn); }
+  .gate-REVIEW_PASSED { background: rgba(0,229,160,0.1); color: var(--accent); }
+  .gate-REVIEW_FAILED, .gate-CODEX_FAILED { background: rgba(255,79,79,0.1); color: var(--danger); }
+  .gate-UNKNOWN { background: rgba(74,85,104,0.2); color: var(--text3); }
+
+  /* active task */
+  .active-card { display: flex; flex-direction: column; gap: 10px; }
+
+  .active-idle {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    gap: 6px;
+    color: var(--text3);
+    font-size: 12px;
+    text-align: center;
+    padding: 16px 0;
+  }
+
+  .active-idle .idle-icon { font-size: 24px; }
+
+  .active-id {
+    font-family: var(--display);
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--accent2);
+  }
+
+  .active-obj {
+    color: var(--text1);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .meta-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .meta-chip {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text2);
+    background: var(--bg3);
+    padding: 2px 7px;
+    border-radius: 3px;
+  }
+
+  .meta-chip b { color: var(--text1); }
+
+  /* stats */
+  .stats-grid { display: flex; flex-direction: column; gap: 14px; }
+
+  .stat-item { }
+
+  .stat-num {
+    font-family: var(--display);
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .stat-num.green { color: var(--accent); }
+  .stat-num.amber { color: var(--warn); }
+  .stat-num.blue  { color: var(--accent2); }
+
+  .stat-label { font-size: 10px; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; margin-top: 2px; }
+
+  /* ── Queue & Timeline ── */
+  .section-label {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 10px;
+  }
+
+  .table-wrap {
+    background: var(--bg1);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .table-wrap table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table-wrap th {
+    background: var(--bg2);
+    color: var(--text3);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 8px 14px;
+    text-align: left;
+    font-weight: 600;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .table-wrap td {
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+
+  .table-wrap tr:last-child td { border-bottom: none; }
+
+  .table-wrap tr:hover td { background: var(--bg2); }
+
+  .task-id-cell { color: var(--accent2); font-weight: 600; white-space: nowrap; }
+
+  .priority-HIGH { color: var(--danger); }
+  .priority-MEDIUM { color: var(--warn); }
+  .priority-LOW { color: var(--text2); }
+
+  .type-cell { color: var(--text2); }
+
+  .obj-cell {
+    color: var(--text1);
+    max-width: 600px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .result-badge {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    padding: 2px 7px;
+    border-radius: 3px;
+    text-transform: uppercase;
+  }
+
+  .result-REVIEW_PASSED { background: rgba(0,229,160,0.12); color: var(--accent); }
+  .result-REVIEW_FAILED { background: rgba(255,79,79,0.12); color: var(--danger); }
+
+  .checklist-cell { color: var(--text2); white-space: nowrap; }
+  .date-cell { color: var(--text3); white-space: nowrap; }
+
+  .empty-row td {
+    text-align: center;
+    color: var(--text3);
+    padding: 24px;
+    font-size: 12px;
+  }
+
+  /* ── Error banner ── */
+  .error-banner {
+    background: rgba(255,79,79,0.08);
+    border: 1px solid rgba(255,79,79,0.3);
+    border-radius: 8px;
+    padding: 16px 20px;
+    color: var(--danger);
+    font-size: 12px;
+    display: none;
+  }
+
+  @media (max-width: 900px) {
+    .top-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-title">Workflow State <span>/ trading-bot</span></div>
+  <span id="phase-badge" class="phase-badge phase-UNKNOWN">—</span>
+  <span id="ts" class="ts">—</span>
+  <button class="refresh-btn" onclick="loadState()">Refresh</button>
+</div>
+
+<div class="main">
+
+  <div id="error-banner" class="error-banner">
+    State unavailable — the CI pipeline may not have run yet or the JSON file is missing.
+  </div>
+
+  <div class="top-row">
+
+    <!-- Gate pills -->
+    <div class="card">
+      <div class="card-label">Gate Files</div>
+      <div class="gate-list">
+        <div class="gate-pill">
+          <span class="gate-pill-name">active.md</span>
+          <span id="gate-active" class="gate-pill-val gate-UNKNOWN">—</span>
+        </div>
+        <div class="gate-pill">
+          <span class="gate-pill-name">review-gate.md</span>
+          <span id="gate-review" class="gate-pill-val gate-UNKNOWN">—</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active task -->
+    <div class="card">
+      <div class="card-label">Active Task</div>
+      <div id="active-task-content" class="active-card">
+        <div class="active-idle">
+          <span class="idle-icon">◎</span>
+          <span>No active task — workflow is idle</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="card">
+      <div class="card-label">Stats</div>
+      <div class="stats-grid">
+        <div class="stat-item">
+          <div id="stat-completed" class="stat-num green">—</div>
+          <div class="stat-label">Completed</div>
+        </div>
+        <div class="stat-item">
+          <div id="stat-pending" class="stat-num amber">—</div>
+          <div class="stat-label">Pending</div>
+        </div>
+        <div class="stat-item">
+          <div id="stat-passrate" class="stat-num blue">—</div>
+          <div class="stat-label">Pass Rate</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Pending queue -->
+  <div>
+    <div class="section-label">Pending Queue</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Task</th>
+            <th>Priority</th>
+            <th>Type</th>
+            <th>Objective</th>
+          </tr>
+        </thead>
+        <tbody id="pending-tbody">
+          <tr class="empty-row"><td colspan="4">No pending tasks</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Completed timeline -->
+  <div>
+    <div class="section-label">Completed Timeline</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Task</th>
+            <th>Result</th>
+            <th>Date</th>
+            <th>Checklist</th>
+            <th>Source Feature</th>
+          </tr>
+        </thead>
+        <tbody id="done-tbody">
+          <tr class="empty-row"><td colspan="5">No completed tasks yet</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function setGatePill(id, val) {
+    const el = document.getElementById(id);
+    el.textContent = val || '—';
+    el.className = 'gate-pill-val gate-' + (val || 'UNKNOWN');
+  }
+
+  function renderPhase(phase) {
+    const el = document.getElementById('phase-badge');
+    el.textContent = (phase || 'UNKNOWN').replace(/_/g, ' ');
+    el.className = 'phase-badge phase-' + (phase || 'UNKNOWN');
+  }
+
+  function renderActiveTask(task) {
+    const el = document.getElementById('active-task-content');
+    if (!task) {
+      el.innerHTML = `
+        <div class="active-idle">
+          <span class="idle-icon">◎</span>
+          <span>No active task — workflow is idle</span>
+        </div>`;
+      return;
+    }
+    el.innerHTML = `
+      <div class="active-id">${esc(task.id)}</div>
+      <div class="active-obj">${esc(task.objective || '(no objective)')}</div>
+      <div class="meta-row">
+        <span class="meta-chip"><b>${esc(task.type || '—')}</b></span>
+        <span class="meta-chip">Priority <b>${esc(task.priority || '—')}</b></span>
+        <span class="meta-chip">State <b>${esc(task.state || '—')}</b></span>
+        ${task.started_at ? `<span class="meta-chip">Started <b>${esc(task.started_at)}</b></span>` : ''}
+      </div>`;
+  }
+
+  function renderPending(tasks) {
+    const tbody = document.getElementById('pending-tbody');
+    if (!tasks || tasks.length === 0) {
+      tbody.innerHTML = '<tr class="empty-row"><td colspan="4">No pending tasks</td></tr>';
+      return;
+    }
+    tbody.innerHTML = tasks.map(t => `
+      <tr>
+        <td class="task-id-cell">${esc(t.id)}</td>
+        <td class="priority-${t.priority}">${esc(t.priority || '—')}</td>
+        <td class="type-cell">${esc(t.type || '—')}</td>
+        <td class="obj-cell">${esc(t.objective || '—')}</td>
+      </tr>`).join('');
+  }
+
+  function renderDone(tasks) {
+    const tbody = document.getElementById('done-tbody');
+    if (!tasks || tasks.length === 0) {
+      tbody.innerHTML = '<tr class="empty-row"><td colspan="5">No completed tasks yet</td></tr>';
+      return;
+    }
+    tbody.innerHTML = tasks.map(t => {
+      const checklist = (t.checklist_passed != null)
+        ? `${t.checklist_passed}/${t.checklist_total}`
+        : '—';
+      return `
+        <tr>
+          <td class="task-id-cell">${esc(t.id)}</td>
+          <td><span class="result-badge result-${t.review_result}">${esc(t.review_result.replace('REVIEW_', ''))}</span></td>
+          <td class="date-cell">${esc(t.completed_at || '—')}</td>
+          <td class="checklist-cell">${checklist}</td>
+          <td class="obj-cell">${esc(t.source_feature || '—')}</td>
+        </tr>`;
+    }).join('');
+  }
+
+  function esc(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function showError() {
+    document.getElementById('error-banner').style.display = 'block';
+  }
+
+  async function loadState() {
+    document.getElementById('error-banner').style.display = 'none';
+    try {
+      const res = await fetch('workflow-state.json?t=' + Date.now());
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const s = await res.json();
+
+      renderPhase(s.workflow_phase);
+      setGatePill('gate-active', s.gate?.active);
+      setGatePill('gate-review', s.gate?.review);
+      renderActiveTask(s.active_task);
+
+      document.getElementById('stat-completed').textContent = s.stats?.total_completed ?? '—';
+      document.getElementById('stat-pending').textContent = s.stats?.total_pending ?? '—';
+      document.getElementById('stat-passrate').textContent =
+        s.stats?.pass_rate_pct != null ? s.stats.pass_rate_pct + '%' : '—';
+
+      renderPending(s.pending_tasks);
+      renderDone(s.completed_tasks);
+
+      const ts = s.generated_at
+        ? 'Updated ' + new Date(s.generated_at).toLocaleString()
+        : 'Stub data — run CI to populate';
+      document.getElementById('ts').textContent = ts;
+
+    } catch (e) {
+      showError();
+    }
+  }
+
+  loadState();
+</script>
+</body>
+</html>
